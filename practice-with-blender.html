@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>With Blender — Profilio Yixuan Du</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="nav" aria-label="Index">
+  <h1 class="type">
+    <a href="index.html">YIXUAN</a> DU<br><br>
+    ①BOOK DESIGN
+    <ol>
+      <li><a href="the-apple.html">“The Apple”</a></li>
+      <li><a href="designing-minnesota.html">Designing Minnesota</a></li>
+      <li><a href="mapping-the-world.html">Mapping the World</a></li>
+      <li><a href="it-is-but-it-shouldnt-be.html">It is but it shouldn't be</a></li>
+      <li><a href="beatles-book.html">Beatles Book</a></li>
+    </ol>
+    <br>
+    ❷POSTER
+    <ol>
+      <li><a href="ideal-museum.html">The Ideal Museum</a></li>
+      <li><a href="spongelike-museum.html">Spongelike Museum</a></li>
+    </ol>
+    <br><br>
+    ③3D/MOTION
+    <ol>
+      <li><a href="practice-with-blender.html">With Blender</a></li>
+    </ol>
+    <br><br><br>
+    <a class="about" href="about.html"><span class="pen">✎</span>ABOUT</a><br><br>
+    <a href="mailto:dyx200146@gmail.com">Email</a>
+    <div class="mq"><div class="mq__inner"><span>dyx200146@gmail.com</span><span>dyx200146@gmail.com</span></div></div>
+    <a href="https://www.instagram.com/yixuan._.du/">Instagram</a>
+    <div class="mq"><div class="mq__inner"><span>@yixuan._.du</span><span>@yixuan._.du</span></div></div>
+    <a href="https://www.behance.net/dyx200146">Behance</a>
+    <div class="mq"><div class="mq__inner"><span>behance.net/dyx200146</span><span>behance.net/dyx200146</span></div></div>
+  </h1>
+</aside>
+<main class="feed feed--page">
+<div class="blk" style="margin-top:0px" data-y="-5"><p class="t36">→ 1. Practice with Blender</p></div>
+<div class="blk blk--gal" style="margin-top:33px" data-y="64"><div class="cols"><img src="assets/blender/01.jpg" style="width:421.4px;height:421.4px;object-fit:cover;object-position:center" alt=""><video autoplay muted loop playsinline controls preload="metadata" src="assets/blender/02.mp4"></video><img src="assets/blender/03.jpg" style="width:420.4px;height:378.0px;object-fit:cover;object-position:center" alt=""><video autoplay muted loop playsinline controls preload="metadata" src="assets/blender/04.mp4"></video><img src="assets/blender/05.jpg" style="width:420.4px;height:303.2px;object-fit:cover;object-position:center" alt=""><video autoplay muted loop playsinline controls preload="metadata" src="assets/blender/06.mp4"></video><img src="assets/blender/07.jpg" style="width:421.4px;height:281.0px;object-fit:cover;object-position:center" alt=""><video autoplay muted loop playsinline controls preload="metadata" src="assets/blender/08.mp4"></video><img src="assets/blender/09" style="width:420.4px;height:535.6px;object-fit:cover;object-position:center" alt=""><img src="assets/blender/10" style="width:421.4px;height:493.2px;object-fit:cover;object-position:center" alt=""></div></div>
+</main>
+<script src="script.js"></script>
+<script>
+/* vertical rhythm: snap every top-level block to the y measured on the original page */
+(function () {
+  var main = document.querySelector('.feed--page');
+  if (!main) return;
+  function align() {
+    [].slice.call(main.children).forEach(function (el) {
+      el.style.marginTop = '0px';
+      var target = parseFloat(el.getAttribute('data-y'));
+      if (isNaN(target)) return;
+      var abs = el.getBoundingClientRect().top + window.scrollY;
+      el.style.marginTop = Math.max(0, target - abs) + 'px';
+    });
+  }
+  window.addEventListener('load', align);
+  window.addEventListener('resize', align);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
+  setTimeout(align, 400);
+  setTimeout(align, 1200);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', align);
+  else align();
+})();
+</script></body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beatles Book — Profilio Yixuan Du</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="nav" aria-label="Index">
+  <h1 class="type">
+    <a href="index.html">YIXUAN</a> DU<br><br>
+    ①BOOK DESIGN
+    <ol>
+      <li><a href="the-apple.html">“The Apple”</a></li>
+      <li><a href="designing-minnesota.html">Designing Minnesota</a></li>
+      <li><a href="mapping-the-world.html">Mapping the World</a></li>
+      <li><a href="it-is-but-it-shouldnt-be.html">It is but it shouldn't be</a></li>
+      <li><a href="beatles-book.html">Beatles Book</a></li>
+    </ol>
+    <br>
+    ❷POSTER
+    <ol>
+      <li><a href="ideal-museum.html">The Ideal Museum</a></li>
+      <li><a href="spongelike-museum.html">Spongelike Museum</a></li>
+    </ol>
+    <br><br>
+    ③3D/MOTION
+    <ol>
+      <li><a href="practice-with-blender.html">With Blender</a></li>
+    </ol>
+    <br><br><br>
+    <a class="about" href="about.html"><span class="pen">✎</span>ABOUT</a><br><br>
+    <a href="mailto:dyx200146@gmail.com">Email</a>
+    <div class="mq"><div class="mq__inner"><span>dyx200146@gmail.com</span><span>dyx200146@gmail.com</span></div></div>
+    <a href="https://www.instagram.com/yixuan._.du/">Instagram</a>
+    <div class="mq"><div class="mq__inner"><span>@yixuan._.du</span><span>@yixuan._.du</span></div></div>
+    <a href="https://www.behance.net/dyx200146">Behance</a>
+    <div class="mq"><div class="mq__inner"><span>behance.net/dyx200146</span><span>behance.net/dyx200146</span></div></div>
+  </h1>
+</aside>
+<main class="feed feed--page">
+<div class="blk" style="margin-top:0px" data-y="-5"><p class="t36">5. Beatles Book</p><p class="t36">In Tom&#x27;s workshop, we created an expandable &quot;Beetle Box&quot; publication inspired by the form and flight of a beetle, combining simple paper formats in an imaginative group project.</p></div>
+<div class="blk blk--gal" style="margin-top:122px" data-y="193"><div class="row"><div class="row__line" style="gap:13px"><img style="width:202.1px;height:358.8px;object-fit:cover;object-position:center" src="assets/beatles/01.jpg" alt=""><img style="width:639.7px;height:358.8px;object-fit:cover;object-position:center" src="assets/beatles/02.jpg" alt=""></div><div class="row__line" style="gap:13px"><img style="width:418.4px;height:234.5px;object-fit:cover;object-position:center" src="assets/beatles/03.jpg" alt=""><img style="width:131.4px;height:234.5px;object-fit:cover;object-position:center" src="assets/beatles/04.jpg" alt=""><img style="width:131.4px;height:234.5px;object-fit:cover;object-position:center" src="assets/beatles/05.jpg" alt=""><img style="width:134.4px;height:234.5px;object-fit:cover;object-position:center" src="assets/beatles/06.jpg" alt=""></div></div></div>
+<div class="blk blk--gal" style="margin-top:22px" data-y="815"><div class="row"><div class="row__line" style="gap:0px"><img style="width:855.0px;height:481.1px;object-fit:cover;object-position:center" src="assets/beatles/07.jpg" alt=""></div></div></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="1290"><div class="row"><div class="row__line" style="gap:0px"><img style="width:855.0px;height:1521.0px;object-fit:cover;object-position:center" src="assets/beatles/08.jpg" alt=""></div></div></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="2795"><div class="row"><div class="row__line" style="gap:0px"><img style="width:855.0px;height:1521.0px;object-fit:cover;object-position:center" src="assets/beatles/09.jpg" alt=""></div></div></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="4300"><div class="row"><div class="row__line" style="gap:0px"><img style="width:855.0px;height:1521.0px;object-fit:cover;object-position:center" src="assets/beatles/10.jpg" alt=""></div><div class="row__line" style="gap:0px"><img style="width:855.0px;height:1521.0px;object-fit:cover;object-position:center" src="assets/beatles/11.jpg" alt=""></div></div></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="5804"><div class="row"><div class="row__line" style="gap:0px"><img style="width:855.0px;height:1521.0px;object-fit:cover;object-position:center" src="assets/beatles/11.jpg" alt=""></div><div class="row__line" style="gap:0px"><img style="width:855.0px;height:481.1px;object-fit:cover;object-position:center" src="assets/beatles/12.jpg" alt=""></div></div></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="7309"><div class="row"><div class="row__line" style="gap:0px"><img style="width:855.0px;height:481.1px;object-fit:cover;object-position:center" src="assets/beatles/12.jpg" alt=""></div></div></div>
+</main>
+<script src="script.js"></script>
+<script>
+/* vertical rhythm: snap every top-level block to the y measured on the original page */
+(function () {
+  var main = document.querySelector('.feed--page');
+  if (!main) return;
+  function align() {
+    [].slice.call(main.children).forEach(function (el) {
+      el.style.marginTop = '0px';
+      var target = parseFloat(el.getAttribute('data-y'));
+      if (isNaN(target)) return;
+      var abs = el.getBoundingClientRect().top + window.scrollY;
+      el.style.marginTop = Math.max(0, target - abs) + 'px';
+    });
+  }
+  window.addEventListener('load', align);
+  window.addEventListener('resize', align);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
+  setTimeout(align, 400);
+  setTimeout(align, 1200);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', align);
+  else align();
+})();
+</script></body>
+</html>

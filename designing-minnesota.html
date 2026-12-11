@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designing Minnesota — Profilio Yixuan Du</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="nav" aria-label="Index">
+  <h1 class="type">
+    <a href="index.html">YIXUAN</a> DU<br><br>
+    ①BOOK DESIGN
+    <ol>
+      <li><a href="the-apple.html">“The Apple”</a></li>
+      <li><a href="designing-minnesota.html">Designing Minnesota</a></li>
+      <li><a href="mapping-the-world.html">Mapping the World</a></li>
+      <li><a href="it-is-but-it-shouldnt-be.html">It is but it shouldn't be</a></li>
+      <li><a href="beatles-book.html">Beatles Book</a></li>
+    </ol>
+    <br>
+    ❷POSTER
+    <ol>
+      <li><a href="ideal-museum.html">The Ideal Museum</a></li>
+      <li><a href="spongelike-museum.html">Spongelike Museum</a></li>
+    </ol>
+    <br><br>
+    ③3D/MOTION
+    <ol>
+      <li><a href="practice-with-blender.html">With Blender</a></li>
+    </ol>
+    <br><br><br>
+    <a class="about" href="about.html"><span class="pen">✎</span>ABOUT</a><br><br>
+    <a href="mailto:dyx200146@gmail.com">Email</a>
+    <div class="mq"><div class="mq__inner"><span>dyx200146@gmail.com</span><span>dyx200146@gmail.com</span></div></div>
+    <a href="https://www.instagram.com/yixuan._.du/">Instagram</a>
+    <div class="mq"><div class="mq__inner"><span>@yixuan._.du</span><span>@yixuan._.du</span></div></div>
+    <a href="https://www.behance.net/dyx200146">Behance</a>
+    <div class="mq"><div class="mq__inner"><span>behance.net/dyx200146</span><span>behance.net/dyx200146</span></div></div>
+  </h1>
+</aside>
+<main class="feed feed--page">
+<div class="blk" style="margin-top:0px" data-y="-5"><p class="t36">→ 2.</p><p class="t36">Designing</p><p class="t36">Minnesota</p><p class="t36">Designing Minnesota is based on a lecture Minnesota by Design. In this project, we are asked to make 10 books copies with the limited budget and equipment.</p></div>
+<div class="blk blk--gal" style="margin-top:144px" data-y="215"><div class="slideshow" data-slideshow><div class="slideshow__track"><img src="assets/minnesota/01.jpg" alt=""><img src="assets/minnesota/02.jpg" alt=""><img src="assets/minnesota/03.jpg" alt=""><img src="assets/minnesota/04.jpg" alt=""><img src="assets/minnesota/05.jpg" alt=""><img src="assets/minnesota/06.jpg" alt=""></div><button class="slideshow__nav slideshow__nav--prev" type="button" aria-label="Previous image"></button><button class="slideshow__nav slideshow__nav--next" type="button" aria-label="Next image"></button><div class="slideshow__count">1 / 6</div></div></div>
+<div class="blk" style="margin-top:19px" data-y="710"><p class="cap">In this project, I learnt a lot about the technical aspects of produc ing this book, including how to save money and mass produce book designs, and how to design books in the most efficient way possible. In addition to the technical aspects of learning, I also learnt how to plan and organise a book so that readers can quickly understand what is in it. I found that for me it was more effective to build up the backbone and then gradually fill in the content rather than a linear narrative.</p></div>
+<div class="blk blk--gal" style="margin-top:104px" data-y="830"><div class="cols"><img src="assets/minnesota/07.jpg" style="width:267.8px;height:476.0px;object-fit:cover;object-position:center" alt=""><img src="assets/minnesota/08.jpg" style="width:266.8px;height:476.0px;object-fit:cover;object-position:center" alt=""><img src="assets/minnesota/09.jpg" style="width:267.8px;height:476.0px;object-fit:cover;object-position:center" alt=""><img src="assets/minnesota/10.jpg" style="width:267.8px;height:476.0px;object-fit:cover;object-position:center" alt=""><img src="assets/minnesota/11.jpg" style="width:266.8px;height:476.0px;object-fit:cover;object-position:center" alt=""><img src="assets/minnesota/12.jpg" style="width:267.8px;height:476.0px;object-fit:cover;object-position:center" alt=""><img src="assets/minnesota/13.jpg" style="width:267.8px;height:476.0px;object-fit:cover;object-position:center" alt=""><img src="assets/minnesota/14.jpg" style="width:266.8px;height:476.0px;object-fit:cover;object-position:center" alt=""><img src="assets/minnesota/15.jpg" style="width:267.8px;height:476.0px;object-fit:cover;object-position:center" alt=""><img src="assets/minnesota/16.jpg" style="width:370.9px;height:370.9px;object-fit:cover;object-position:center" alt=""></div></div>
+</main>
+<script src="script.js"></script>
+<script>
+/* vertical rhythm: snap every top-level block to the y measured on the original page */
+(function () {
+  var main = document.querySelector('.feed--page');
+  if (!main) return;
+  function align() {
+    [].slice.call(main.children).forEach(function (el) {
+      el.style.marginTop = '0px';
+      var target = parseFloat(el.getAttribute('data-y'));
+      if (isNaN(target)) return;
+      var abs = el.getBoundingClientRect().top + window.scrollY;
+      el.style.marginTop = Math.max(0, target - abs) + 'px';
+    });
+  }
+  window.addEventListener('load', align);
+  window.addEventListener('resize', align);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
+  setTimeout(align, 400);
+  setTimeout(align, 1200);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', align);
+  else align();
+})();
+</script></body>
+</html>
