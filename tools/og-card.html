@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+  @font-face{font-family:"MiSans Latin";src:url("../assets/fonts/misans-latin-regular.woff2") format("woff2");font-weight:400;font-display:block}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1200px;height:630px;overflow:hidden;background:#fff;color:#000;
+       font-family:"MiSans Latin","Helvetica Neue",Arial,sans-serif;font-weight:400}
+  .card{display:flex;width:1200px;height:630px}
+  .left{width:470px;padding:52px 54px 48px;display:flex;flex-direction:column;justify-content:space-between}
+  .top{font-size:21px;letter-spacing:.14em;line-height:1}
+  .title{font-size:58px;line-height:.92;letter-spacing:-.015em;word-break:break-word}
+  .bottom{font-size:19px;letter-spacing:.06em;line-height:1;display:flex;align-items:center}
+  .num{display:inline-flex;align-items:center;justify-content:center;
+       width:1.12em;height:1.12em;border:1.6px solid #000;border-radius:50%;
+       font-size:.62em;margin-right:.45em;letter-spacing:0}
+  .right{width:730px;overflow:hidden;background:#f4f4f4}
+  .right img{width:100%;height:100%;object-fit:cover;display:block}
+</style></head>
+<body>
+  <div class="card">
+    <div class="left">
+      <div class="top">YIXUAN DU</div>
+      <div class="title" id="t"></div>
+      <div class="bottom"><span class="num" id="n"></span><span id="c"></span></div>
+    </div>
+    <div class="right"><img id="i" alt=""></div>
+  </div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const t = document.getElementById('t');
+  const title = q.get('title') || '';
+  t.textContent = title;
+  t.style.fontSize = title.length <= 10 ? 62 : title.length <= 16 ? 52 : title.length <= 26 ? 42 : 34;
+  document.getElementById('n').textContent = q.get('num') || '';
+  document.getElementById('c').textContent = q.get('cat') || '';
+  const img = document.getElementById('i');
+  img.src = q.get('img') || '';
+  if (q.get('fit') === 'contain') { img.style.objectFit = 'contain'; document.querySelector('.right').style.background = '#fff'; }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => document.body.setAttribute('data-ready','1'));
+</script>
+</body></html>

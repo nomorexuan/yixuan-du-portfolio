@@ -77,3 +77,33 @@ python3 -m http.server 4174
 - 已用 GitHub Pages 从 `main` 分支根目录发布：`https://nomorexuan.github.io/yixuan-du-portfolio/`
 - 仓库根目录有 `.nojekyll`，不要删；后续 `git push` 到 main 会自动重新构建。
 - 在国内直连 github.io 可能超时，需要代理；这不是站点问题。
+
+---
+
+## 九、2026-12-14 追加：打磨与工具（本次提交）
+
+这一轮**没有动版式**：把原站副本和新版本同时跑起来，逐元素比对 x/y/w/h、页面总高、未加载图片数，
+10 页全部一致（唯一差异是联系区跑马灯的 CSS 动画相位，1~6px）。`style.css` / `script.js` 字节未变，
+正文文案一字未改，**标题拼写 `Profilio Yixuan Du` 保持原样**。
+
+新增内容：
+
+- `tools/polish_meta.py` — 批量补 title / description / og / twitter / favicon / 懒加载（幂等，可重跑）
+- `tools/make_og_cards.py` + `tools/og-card.html` — 生成 1200×630 分享卡 → `assets/og/*.jpg`
+- `tools/optimize_assets.py` — 素材瘦身（PNG → JPEG），原图自动备份到仓库外
+- `tools/set_site_url.py` — 把 `__SITE__` 占位替换成正式域名
+- `tools/verify_fidelity.py` — 保真校验：原站副本 vs 当前版本，逐元素比对几何
+- `assets/og/`、`assets/favicon.svg`、`robots.txt`、`sitemap.xml`、`preview/`（各页截图）
+
+两个**必须注意**的坑（已在脚本里处理，手改素材时别踩）：
+
+1. 重编码 JPEG 会丢 EXIF 方向标记。`assets/apple/21.jpeg`、`22.jpeg` 带 `orientation=6`，
+   浏览器按标记旋转显示；丢标记后这两张在页面里从 486px 变成 1222px，整页高度 +1153px。
+   `optimize_assets.py` 会跳过带方向标记的文件。
+2. 横向轮播（`.slideshow__track`）里的图不能加 `loading=lazy`。轨道是 `display:flex` + `overflow:hidden`，
+   视口外的图 Chrome 直接跳过加载，而轨道不能横向滚动 → 那一格永远白板（实测 `assets/apple/23.jpg` 不加载）。
+
+另外：`build_pages.py` 重跑会重新下载原站原图（多数是 PNG）。若跑过 `optimize_assets.py`，
+需要再跑一次优化并同步 HTML 里的图片路径，否则页面会退回大体积原图。
+
+线上：GitHub Pages `https://nomorexuan.github.io/yixuan-du-portfolio/`（push 到 main 自动重建）。
