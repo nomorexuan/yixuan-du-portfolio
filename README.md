@@ -75,6 +75,8 @@ python3 tools/set_site_url.py https://your-domain.com
 | `polish_meta.py` | 批量补 title / description / og / twitter / favicon / 懒加载（幂等） |
 | `optimize_assets.py` | 素材瘦身：RGBA 与大 PNG → JPEG（白底压平），超大 JPEG 重编码 |
 | `set_site_url.py` | 把 `__SITE__` 占位替换成正式域名 |
+| `backup.sh` | 备份到 GitHub：一次提交 + 推送，历史只追加不覆盖 |
+| `verify_fidelity.py` | 保真校验：原站副本 vs 当前版本，逐元素比对几何 |
 | `og-card.html` | 分享卡片模板（Playwright 截图用） |
 
 > `build_pages.py` 重跑会重新下载原站原图（多数是 PNG）。若之前跑过 `optimize_assets.py`，
@@ -136,6 +138,21 @@ python3 tools/set_site_url.py https://your-domain.com
 2. **横向轮播里的图不能加 `loading=lazy`**：轮播轨道是 `display:flex` 且 `overflow:hidden`，
    视口外的图 Chrome 直接跳过加载，而轨道又不能横向滚动 —— `assets/apple/23.jpg` 一直加载不出来，
    那一格是白板。现在只有「盒子尺寸确定」且不在 `.slideshow__track` 里的图才加 lazy。
+## 备份到 GitHub
+
+每次改动都是**一个提交**，只追加不覆盖，任何一次都能单独回退：
+
+```bash
+tools/backup.sh "polish: 说明这次改了什么"
+# 等价于 git add -A && git commit -m "..." && git push origin main
+```
+
+- 推送是快进（fast-forward），不会覆盖远端已有历史。
+- 回退上一次改动：`git revert --no-edit HEAD`（保留历史，推荐），
+  或 `git reset --hard HEAD~1` 后再推（本地回退，不留记录）。
+- 凭据：环境变量 `GITHUB_TOKEN`，或 `~/.git-credentials`；
+  仓库已配置 credential helper 读取 `GITHUB_TOKEN`。
+- 推送后 GitHub Pages 自动重新构建。
 ## 已知差异
 
 1. **字体**：原站用 Diatype Variable（Dinamo，Cargo 独占授权，不可再分发）。这里换成 **MiSans Latin Regular**，woff2 子集 60KB，放在 `assets/fonts/`，可商用。MiSans 比 Diatype 略窄（YIXUAN 128.5px vs 139px），子页文字加了 `letter-spacing:-.01em` 让换行位置与原站一致，未做字形拉伸。
