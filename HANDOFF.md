@@ -1,1 +1,79 @@
-lineA\nlineB\nlineC
+# 交接说明（给后续接手的 AI / 开发者）
+
+本仓库是作品集站 **https://yixuandu.cargo.site/** 的静态复刻，目标是脱离 Cargo 平台、可独立部署。所有结论都以原站实测为准，不是凭印象重设计。
+
+## 一、项目目标与硬约束
+
+- **忠实复刻**，不要重设计：版式、顺序、文案、图片归属都按原站；改样式是微调，不是换一套设计。
+- 文案逐字保留，**包括原站自己的拼写错误**，例如 `boocopies`、标题 `Profilio Yixuan Du`（不要顺手改成 Profilio / copies）。
+- 原站是私有站点，需要已登录的浏览器标签才能抓到 DOM；匿名访问会返回 “This site is private.”。
+- 原站正文字体 Diatype Variable 是 Cargo 独占授权，**不可用、不可再分发**；已替换为 MiSans（可商用），不要改回 Diatype。
+- 素材版权属于作者本人，仅用于这个作品集复刻。
+
+## 二、目录与页面对应
+
+| 仓库文件 | 原站路径 |
+| --- | --- |
+| `index.html` | `/` 首页 |
+| `about.html` | `/about` |
+| `the-apple.html` | `/→-1-“the-apple”-` |
+| `designing-minnesota.html` | `/→-2-designing-minnesota` |
+| `mapping-the-world.html` | `/→-3-mapping-the-world` |
+| `it-is-but-it-shouldnt-be.html` | `/→-4-it-is-but-it-shouldn't-be` |
+| `beatles-book.html` | `/→-5-beatles-book` |
+| `ideal-museum.html` | `/2-the-ideal-museum` |
+| `spongelike-museum.html` | `/1-spongelike-museum` |
+| `practice-with-blender.html` | `/→-1-practice-with-blender` |
+
+其他文件：`style.css`（首页 + 子页共用）、`script.js`（时钟 / 轮播 / 点图放大）、`build_pages.py`（子页生成器）、`assets/`（首页素材在根目录，子页素材按 slug 分文件夹；字体在 `assets/fonts/`）。
+
+## 三、本地运行
+
+```bash
+cd yixuan-du-portfolio
+python3 -m http.server 4174
+# 打开 http://127.0.0.1:4174/
+```
+
+直接双击 `index.html` 也能看，但建议起本地服务，视频和字体缓存更稳。
+
+## 四、实测得到的关键事实（改布局时不要推翻）
+
+- 桌面视口 1425px：左栏 570px（40%，固定、内部滚动），右栏 855px（60%，长滚动）。
+- 首页主字号 36.288px、行高 1；描述 18.6624px；小字 15.552px；列表行首 x=102，行距 36.29px。
+- 子页右栏内容起点 x=564，宽 846；`build_pages.py` 里的缩放系数 `SCALE = 855/846`。
+- 子页每个顶块带 `data-y="<原站 y>"`，页面末尾的内联脚本把块顶对齐到原站坐标，避免换行差异导致整页越走越偏；对齐在 `load`、`document.fonts.ready`、`resize` 和延时回调里各跑一次。
+- 图片按原站盒子等比裁切（`object-fit:cover`），不要改成按原始比例自由拉伸。
+- 媒体解析方式：DOM 里 `<media-item hash="…">` 的 hash → 调 `https://api.cargo.site/v1/media/<hash>` 拿 `display_name / width / height / file_type`：
+  - 图片：`https://freight.cargo.site/w/1600/i/<hash>/<display_name>`
+  - 视频：`https://freight.cargo.site/m/<hash>/<display_name>`（mp4/mov/webm）
+- 同一位置若同时有占位图和视频，只保留视频（生成器里有去重逻辑）。
+- 画廊类型：`MEDIA-ITEM`（整幅单图）、`GALLERY-JUSTIFY`、`GALLERY-GRID`、`GALLERY-SLIDESHOW`（横向滑动）、`GALLERY-COLUMNIZED`（三栏）。
+- 视频统一 `autoplay muted loop playsinline controls`；首页 Minnesota 是三图轮播，点左右半区切换，计数 1/3。
+- 移动端断点 <900px：左栏取消固定、整页堆叠。
+
+## 五、字体现状
+
+- 自托管 `assets/fonts/misans-latin-regular.woff2`（约 60KB），CSS 字体栈：
+  `"MiSans Latin","MiSans","Helvetica Neue",Helvetica,Arial,"PingFang SC",sans-serif`
+- MiSans 比原站 Diatype 窄约 8%，未做字形拉伸；子页正文加了 `letter-spacing:-.01em` 让换行位置贴近原站。
+- MiSans Latin 自带 ①②③；**❷（U+2777）、☺、✎、↳** 没有字形，回退系统字体；❷ 回退到 PingFang SC 的实心黑圈，与原站一致。
+
+## 六、已知缺口（接手时优先核对）
+
+1. **超长页尾部间距**：The Apple / Mapping the World / Beatles Book / It is but it shouldn't be 这四页最底部几组图，原站懒加载时没抓到最终盒子尺寸，按原始比例补上了——图是对的，但垂直间距可能与原站差几十到几百 px。
+2. **图标**：笑脸 ☺、铅笔 ✎、箭头 ↳ 是 Unicode 近似，原站是 Cargo 自绘 icon；如需一致，可重绘成内联 SVG。
+3. 原站标题拼写 `Profilio Yixuan Du` 保持原样，未改。
+
+## 七、不在仓库里的中间文件（如需重建要重新生成）
+
+- `/tmp/dump/<slug>.json`：抓取到的页面结构化数据，字段：
+  `blocks[{y, h, fs, tx}]`、`galleries[{c, y, h}]`、`media[{t, s, x, y, w, h}]`。
+- 生成器 `build_pages.py` 依赖这些 JSON；仓库里只放了生成结果（HTML + 素材），没放 JSON 本身。要从原站重新抓时，先按上面的 media hash 流程补回 JSON，再跑 `python3 build_pages.py`。
+- 与原站的对比截图、`/tmp/collect.py` 本地回传服务脚本，属于上一台机器的临时文件，未提交。
+
+## 八、线上部署
+
+- 已用 GitHub Pages 从 `main` 分支根目录发布：`https://nomorexuan.github.io/yixuan-du-portfolio/`
+- 仓库根目录有 `.nojekyll`，不要删；后续 `git push` 到 main 会自动重新构建。
+- 在国内直连 github.io 可能超时，需要代理；这不是站点问题。
