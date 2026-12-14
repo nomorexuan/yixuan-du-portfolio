@@ -201,7 +201,7 @@ body::before{
 }
 
 /* ---------- sub pages ---------- */
-.feed--page{padding-top:0;letter-spacing:-.01em}
+.feed--page{padding-top:0;padding-bottom:0;letter-spacing:-.01em}
 .blk{margin:0}
 .blk p{margin:0}
 .blk .t36,.blk .t34,.blk .cap{margin:0}
@@ -211,9 +211,22 @@ body::before{
 .center{text-align:center}
 .blk--gal{margin-left:0;margin-right:0}
 .row{display:flex;flex-direction:column}
-.row__line{display:flex;flex-wrap:wrap;align-items:flex-start}
+.row__line{display:flex;flex-wrap:nowrap;align-items:flex-start}
 .row__line img,.row__line video{display:block;height:auto}
 .cols{column-count:3;column-gap:13px}
 .cols img,.cols video{display:block;width:100%;margin-bottom:13px;break-inside:avoid}
 .feed--page .slideshow{margin:0}
 .feed--page .slideshow img,.feed--page .slideshow video{width:100%;flex:0 0 100%}
+
+/* 原站 scrub 轮播：所有幻灯叠在同一位置 */
+.slideshow--stacked .slideshow__track{position:relative;display:block}
+.slideshow--stacked .slideshow__track>*{position:absolute;top:0;left:0;width:100%;transition:opacity .35s ease}
+.slideshow--stacked .slideshow__track>*:first-child{position:relative}
+
+/* ---- 窄屏：图行恢复换行，避免横向溢出 ---- */
+@media (max-width:899px){
+  .row__line{flex-wrap:wrap}
+  .mcol{flex-wrap:wrap}
+  .mcol__col{flex:1 1 100%!important;width:100%!important;margin-left:0!important}
+  .row__line>*:first-child{margin-left:0!important}
+}

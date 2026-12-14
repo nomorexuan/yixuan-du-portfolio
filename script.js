@@ -12,22 +12,38 @@
 })();
 
 // slideshow — click left / right half to move, arrow keys when focused
+// data-start = 原站无限轨道里「排在首张之前」的张数，首帧要整体左移这么多格
 document.querySelectorAll('[data-slideshow]').forEach(function (box) {
   var track = box.querySelector('.slideshow__track');
   var slides = track ? track.children : [];
   var count = box.querySelector('.slideshow__count');
+  var start = parseInt(box.getAttribute('data-start') || '0', 10) || 0;
+  var total = slides.length;
+  var real = Math.max(1, total - start);
   var i = 0;
 
+  function slideWidth(){
+    return slides[0] ? slides[0].getBoundingClientRect().width : 0;
+  }
+
+  var stacked = box.getAttribute('data-mode') === 'stacked';
+
   function show(n) {
-    i = (n + slides.length) % slides.length;
-    track.style.transform = 'translate3d(' + (-100 * i) + '%,0,0)';
-    if (count) count.textContent = (i + 1) + ' / ' + slides.length;
+    i = ((n % real) + real) % real;
+    if (stacked) {
+      track.style.transform = '';
+      for (var k = 0; k < slides.length; k++) slides[k].style.opacity = (k === i) ? '1' : '0';
+    } else {
+      track.style.transform = 'translate3d(' + (-(start + i) * slideWidth()) + 'px,0,0)';
+    }
+    if (count) count.textContent = (i + 1) + ' / ' + real;
   }
   if (!slides.length) return;
   show(0);
 
   box.querySelector('.slideshow__nav--prev').addEventListener('click', function () { show(i - 1); });
   box.querySelector('.slideshow__nav--next').addEventListener('click', function () { show(i + 1); });
+  window.addEventListener('resize', function () { show(i); });
 });
 
 // quick view
