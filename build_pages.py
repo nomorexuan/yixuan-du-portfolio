@@ -6,16 +6,18 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DUMP = '/tmp/dump'
 ASSETS = os.path.join(ROOT, 'assets')
 
+# 最后一个字段是该页的代表色（原站 Cargo 给每个项目页的 backdrop 渐变色）。
+# 首页 / ABOUT / With Blender 原站没有渐变，留空字符串。
 PAGES = [
-    ('about', 'about.html', 'About', 'About'),
-    ('spongelike', 'spongelike-museum.html', '1. Spongelike Museum', 'Spongelike Museum'),
-    ('ideal', 'ideal-museum.html', '2. the ideal museum', 'The Ideal Museum'),
-    ('apple', 'the-apple.html', '1. “The Apple”', '“The Apple”'),
-    ('minnesota', 'designing-minnesota.html', '2. Designing Minnesota', 'Designing Minnesota'),
-    ('mapping', 'mapping-the-world.html', '3. Mapping the World', 'Mapping the World'),
-    ('itis', 'it-is-but-it-shouldnt-be.html', "4. It is but it shouldn't be", "It is but it shouldn't be"),
-    ('beatles', 'beatles-book.html', '5. Beatles Book', 'Beatles Book'),
-    ('blender', 'practice-with-blender.html', '1. With Blender', 'With Blender'),
+    ('about', 'about.html', 'About', 'About', ''),
+    ('spongelike', 'spongelike-museum.html', '1. Spongelike Museum', 'Spongelike Museum', '#F8FF3E'),
+    ('ideal', 'ideal-museum.html', '2. the ideal museum', 'The Ideal Museum', '#F9FF5E'),
+    ('apple', 'the-apple.html', '1. “The Apple”', '“The Apple”', '#DE0000'),
+    ('minnesota', 'designing-minnesota.html', '2. Designing Minnesota', 'Designing Minnesota', '#F8FF3E'),
+    ('mapping', 'mapping-the-world.html', '3. Mapping the World', 'Mapping the World', '#BAD9EB'),
+    ('itis', 'it-is-but-it-shouldnt-be.html', "4. It is but it shouldn't be", "It is but it shouldn't be", '#FFAA53'),
+    ('beatles', 'beatles-book.html', '5. Beatles Book', 'Beatles Book', '#FF5E8D'),
+    ('blender', 'practice-with-blender.html', '1. With Blender', 'With Blender', ''),
 ]
 
 NAV = '''<aside class="nav" aria-label="Index">
@@ -60,7 +62,7 @@ PAGE_TMPL = '''<!doctype html>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body{body_attr}>
 {nav}
 <main class="feed feed--page">
 {body}
@@ -151,7 +153,7 @@ def is_video(item):
     return item.get('t') == 'VIDEO' or '.mp4' in (item.get('s') or '')
 
 
-def build(slug, out_file, label, nav_label):
+def build(slug, out_file, label, nav_label, accent=''):
     d = json.load(open(os.path.join(DUMP, slug + '.json')))
     allm = [m for m in d.get('media', d.get('all', [])) if m.get('s') and not m['s'].startswith('data:')]
     galleries = d.get('galleries', [])
@@ -237,7 +239,9 @@ def build(slug, out_file, label, nav_label):
             body.append('<div class="blk blk--gal"%s>%s</div>' % (style, render_gallery(e, slug, idx, used)))
         cursor = e['y'] + e['h']
 
-    doc = PAGE_TMPL.format(title=html.escape(nav_label), nav=NAV, body='\n'.join(body))
+    body_attr = ' style="--accent:%s"' % accent if accent else ''
+    doc = PAGE_TMPL.format(title=html.escape(nav_label), nav=NAV,
+                           body='\n'.join(body), body_attr=body_attr)
     doc = doc.replace('</body>', ALIGN + '</body>')
     open(os.path.join(ROOT, out_file), 'w').write(doc)
     print('%-28s %5d bytes  %d blocks' % (out_file, len(doc), len(merged)))
@@ -322,11 +326,11 @@ def render_gallery(g, slug, idx, used):
 
 if __name__ == '__main__':
     only = sys.argv[1:] or None
-    for slug, out_file, label, nav_label in PAGES:
+    for slug, out_file, label, nav_label, accent in PAGES:
         if only and slug not in only:
             continue
         src = os.path.join(DUMP, slug + '.json')
         if not os.path.exists(src):
             print('missing dump', slug)
             continue
-        build(slug, out_file, label, nav_label)
+        build(slug, out_file, label, nav_label, accent)

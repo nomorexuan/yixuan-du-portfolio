@@ -107,3 +107,33 @@ python3 -m http.server 4174
 需要再跑一次优化并同步 HTML 里的图片路径，否则页面会退回大体积原图。
 
 线上：GitHub Pages `https://nomorexuan.github.io/yixuan-du-portfolio/`（push 到 main 自动重建）。
+
+---
+
+## 十、2026-12-14 追加：项目子页左侧的代表色渐变带（本次提交）
+
+原站每个**项目子页**左边缘都有一条横向渐变带，之前复刻时漏掉了，这次按原站 1:1 还原：
+
+- 原站实现是 Cargo 的 backdrop 层：`.backdrop-contents`（sticky，100vh）里放一个
+  `.gradient`（绝对定位铺满视口），计算样式为
+  `linear-gradient(270deg, #fff 0%, #fff 0%, #fff 22%, #fff 78%, <代表色> 100%, <代表色> 100%)`。
+  `270deg` 朝左，所以 **0% 在右、100% 在左**：左侧 22% 是过渡带，最左边缘是代表色，其余全白。
+- 这层是 fixed 的，滚动时不动；且在内容**下面**（移动端正文会压在这条带上）。
+- 代表色逐页不同：
+
+  | 页面 | 代表色 |
+  | --- | --- |
+  | `the-apple.html` | `#DE0000` |
+  | `designing-minnesota.html` | `#F8FF3E` |
+  | `mapping-the-world.html` | `#BAD9EB` |
+  | `it-is-but-it-shouldnt-be.html` | `#FFAA53` |
+  | `beatles-book.html` | `#FF5E8D` |
+  | `ideal-museum.html` | `#F9FF5E` |
+  | `spongelike-museum.html` | `#F8FF3E` |
+
+  首页 / ABOUT / With Blender **原站没有**这条带，不要给它们加。
+
+- 复刻版的做法：`style.css` 里用 `body::before` 做一层 fixed 的负层级渐变层，
+  `.nav` 背景改成 transparent 让它透上来；代表色由各子页在 `<body style="--accent:#XXXXXX">` 上给出，
+  `build_pages.py` 的 `PAGES` 表最后一个字段也是这个色值（重跑生成器不会丢）。
+- 验证方式：原站与复刻版同视口截图，左边缘剖面逐像素一致（x=0/5/60/160/300/340 全部相同）。
