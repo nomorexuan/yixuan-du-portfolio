@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 S = pathlib.Path('/workspace/work/snapshots')
 spec = json.loads((S/'page_spec.json').read_text())
 PORT = int(sys.argv[1]) if len(sys.argv)>1 else 4174
+BASE = sys.argv[2] if len(sys.argv)>2 else None   # 可选：直接校验线上地址
 
 MEASURE = """() => {
   const out = [];
@@ -22,7 +23,8 @@ def main():
         b = p.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
         pg = b.new_context(viewport={'width':1440,'height':900}).new_page()
         for slug, sp in spec.items():
-            pg.goto('http://127.0.0.1:%d/%s.html'%(PORT,slug), wait_until='load', timeout=60000)
+            url = (BASE.rstrip('/') + '/%s.html' % slug) if BASE else ('http://127.0.0.1:%d/%s.html' % (PORT, slug))
+            pg.goto(url, wait_until=('domcontentloaded' if BASE else 'load'), timeout=120000)
             pg.wait_for_timeout(1200)
             H = pg.evaluate('document.documentElement.scrollHeight')
             y=0
