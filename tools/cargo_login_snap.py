@@ -83,13 +83,17 @@ def main():
         elif email and password:
             print('用邮箱密码登录 ...')
             res = login_api(page, email, password)
-            safe = {k: ('***' if k in ('access_token', 'token', 'jwt') else v) for k, v in res['j'].items()}
+            data = res['j']
+            jd = data.get('jdata') or {}
+            safe = {k: ('***' if k in ('access_token', 'token', 'jwt', 'bounce_jwt') else v)
+                    for k, v in list(data.items()) + list(jd.items())}
             print('  登录接口返回:', res['status'], str(safe)[:160])
-            tok = res['j'].get('access_token')
+            tok = data.get('access_token') or jd.get('access_token')
             if not tok:
                 print('  ! 没拿到 access_token，错误信息:', res['body'][:200])
                 sys.exit(2)
-            uid = res['j'].get('id')
+            uid = data.get('id') or jd.get('id')
+            # 不落盘 token：光有 localStorage token 进不去，还要 cookie
             ctx.add_init_script('try { localStorage.setItem(\'c3-auth\', JSON.stringify({' + json.dumps({'access_token': tok, 'id': uid}) + '})); } catch(e) {}')
         elif sitepw:
             print('用站点密码进入 ...')
@@ -119,13 +123,16 @@ def main():
         for h in hrefs:
             if h.strip() in ('', '/'):
                 continue
+            if h.startswith('mailto:') or h.startswith('http') or h.startswith('#'):
+                continue
+            url = BASE + ('/' + h.lstrip('/') if not h.startswith('/') else h)
             try:
-                page.goto(BASE + h, wait_until='domcontentloaded', timeout=90000)
+                page.goto(url, wait_until='domcontentloaded', timeout=90000)
                 page.wait_for_timeout(2500)
                 scroll_all(page)
                 d = page.evaluate('(function () {' + SNAP_SRC + ' return snap(document, window); })()')
                 pages_out.append(d)
-                print('  +', h, '元素', len(d['els']))
+                print('  +', url, '元素', len(d['els']))
             except Exception as e:
                 print('  ! 跳过', h, str(e)[:80])
         b.close()

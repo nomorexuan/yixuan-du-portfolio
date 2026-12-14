@@ -40,7 +40,7 @@ PAGES = {
     'the-apple': '%E2%86%92-1-%E2%80%9Cthe-apple%E2%80%9D-',
     'designing-minnesota': '%E2%86%92-2-designing-minnesota',
     'mapping-the-world': '%E2%86%92-3-mapping-the-world',
-    'it-is-but-it-shouldnt-be': None,
+    'it-is-but-it-shouldnt-be': '%E2%86%92-4-it-is-but-it-shouldn' + chr(39) + 't-be',
     'beatles-book': '%E2%86%92-5-beatles-book',
     'ideal-museum': '2-the-ideal-museum',
     'spongelike-museum': '1-spongelike-museum',
@@ -62,16 +62,21 @@ def key(s):
     return s
 
 
+def url_key(u):
+    from urllib.parse import unquote
+    return unquote(u or '').rstrip('/')
+
+
 def load_els():
     out = {}
-    for name in ('original.json', 'orig_ideal-museum.json'):
+    for name in ('original.json', 'orig_ideal-museum.json', 'orig_it-is-but-it-shouldnt-be.json'):
         p = S / name
         if not p.exists():
             continue
         d = json.loads(p.read_text(encoding='utf-8'))
         for pg in (d['pages'] if 'pages' in d else [d]):
             if pg.get('els'):
-                out[pg['url']] = pg['els']
+                out[url_key(pg['url'])] = pg['els']
     return out
 
 
@@ -506,7 +511,15 @@ def text_blocks(slug, cands):
                 frag = ''.join(p.decode_contents() for p in ps_cur)
                 tag = tb['inline']
                 if tag in ('i', 'em', 'b', 'strong'):
-                    frag = '<%s>%s</%s>' % (tag, frag, tag)
+                    # 原站实测：句末标点在行内标签之外（直接文本里能看到那个句点）
+                    m = re.match(r'^(.*?)([.,;:!?]+)$', frag, re.S)
+                    if m:
+                        frag = '<%s>%s</%s>%s' % (tag, m.group(1), tag, m.group(2))
+                    else:
+                        frag = '<%s>%s</%s>' % (tag, frag, tag)
+                # 原站实测：行内元素前有空格（"...which called " 的空格在被替换处）
+                if not ps_prev[-1].get_text().endswith((' ', '\n', '\t')):
+                    ps_prev[-1].append(' ')
                 ps_prev[-1].append(BeautifulSoup(frag, 'html.parser'))
                 prev['y'] = prev['y'] if prev['y'] is not None else tb['y']
                 continue
@@ -579,12 +592,71 @@ def fix_captions(slug, sp, cands):
             bottom = top + m['h']
             for e in cands:
                 if top < e['y'] < bottom - 1:
+                    # 只认真正的说明文字：正文较长，或元素本身就是 caption/figcaption
+                    txt = (e.get('full_txt') or e.get('txt') or '')
+                    cls = (e.get('cls') or '').lower()
+                    if len(txt) < 25 and 'caption' not in cls and e.get('tag') != 'figcaption':
+                        continue
                     nh = e['y'] - top - CAPTION_GAP
                     if nh > 20 and nh > m['h'] * 0.5:
                         print('   · caption 修正 %s %s h %.1f -> %.1f' % (
                             slug, m['file'].split('/')[-1], m['h'], nh))
                         m['h'] = round(nh, 1)
                     break
+
+
+def merge_punct_paragraphs(el):
+    """原站的句末标点紧跟上一句同一行（"...Glasgow School of Art."），
+    复刻版却把句点单独放了一个 <p>，渲染会多出一行。"""
+    ps = el.find_all('p')
+    i = 1
+    while i < len(ps):
+        p = ps[i]
+        t = p.get_text(' ', strip=True)
+        if t and not re.sub(r'[^\w]', '', t):
+            prev = ps[i - 1]
+            prev.append(t)
+            p.decompose()
+            ps = el.find_all('p')
+            continue
+        i += 1
+
+
+def restore_inline_italics(el, cands, y, bottom):
+    """原站里 <i>Sichuan Fine Arts Institute</i> 这类行内斜体，复刻版做成了纯文本。
+    这里按原站实测把对应文字包回 <i>。
+    只处理落在本块纵向范围内、且在右栏的行内元素，避免把正文里同名的普通词误包。"""
+    inls = []
+    for e in cands:
+        tag = (e.get('tag') or '').lower()
+        cls = (e.get('cls') or '').lower()
+        t = (e.get('txt') or '').strip()
+        if tag not in ('i', 'em', 'b', 'strong'):
+            continue
+        if 'marquee' in cls or 'marquee' in tag or 'caption' in cls:
+            continue
+        if len(t) < 3:
+            continue
+        if y is not None and bottom is not None and not (y - 1 <= e['y'] <= bottom + 1):
+            continue
+        inls.append((tag, t))
+    if not inls:
+        return
+    for p in el.find_all('p'):
+        if p.find(['i', 'em', 'b', 'strong']):
+            continue
+        html = p.decode_contents()
+        for tag, txt in inls:
+            if key(txt) not in key(p.get_text(' ', strip=True)):
+                continue
+            m = re.search(re.escape(txt), html, re.I)
+            if not m:
+                continue
+            html = (html[:m.start()] + '<%s>%s</%s>' % (tag, m.group(0), tag)
+                    + html[m.end():])
+            p.clear()
+            p.append(BeautifulSoup(html, 'html.parser'))
+            break
 
 
 def rebuild(slug, sp, els_by_url, dry=False):
@@ -596,13 +668,15 @@ def rebuild(slug, sp, els_by_url, dry=False):
     tail = re.sub(r'<script>\s*/\* vertical rhythm:.*?</script>', ALIGN_JS, tail, flags=re.S)
 
     url = PAGES.get(slug)
-    raw_els = enrich_texts(slug, els_by_url.get('https://yixuandu.cargo.site/' + url, [])) if url else []
+    raw_els = enrich_texts(slug, els_by_url.get(url_key('https://yixuandu.cargo.site/' + url), [])) if url else []
     cands = right_col(raw_els)
     fix_captions(slug, sp, cands)
 
     blocks = []
     for tb in text_blocks(slug, cands):
         el = tb['el']
+        restore_inline_italics(el, cands, tb.get('y'), tb.get('bottom'))
+        merge_punct_paragraphs(el)
         y = tb['y']
         style = (el.get('style') or '')
         style = re.sub(r'data-y="-?[\d.]+"', '', style).strip()
