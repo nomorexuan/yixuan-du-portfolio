@@ -22,6 +22,7 @@ from playwright.sync_api import sync_playwright
 
 S = pathlib.Path('/workspace/work/snapshots')
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 4174
+BASE = sys.argv[2] if len(sys.argv) > 2 else None   # 可选：直接校验线上地址
 TOL = 2.0
 INLINE_TAGS = ('i', 'em', 'b', 'strong', 'span', 'a', 'small', 'u', 'sub', 'sup')
 
@@ -174,7 +175,9 @@ def main():
                 print('== %-28s (原站无文本实测数据，跳过)' % slug)
                 continue
             blocks = group_blocks(els)
-            pg.goto('http://127.0.0.1:%d/%s.html' % (PORT, slug), wait_until='load', timeout=60000)
+            url = (BASE.rstrip('/') + '/%s.html' % slug) if BASE \
+                else ('http://127.0.0.1:%d/%s.html' % (PORT, slug))
+            pg.goto(url, wait_until=('domcontentloaded' if BASE else 'load'), timeout=120000)
             pg.wait_for_timeout(1500)
             rep = pg.evaluate("""() => {
               const out = [];
