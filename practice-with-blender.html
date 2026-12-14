@@ -62,8 +62,8 @@
   </h1>
 </aside>
 <main class="feed feed--page">
-<div class="blk" style="margin-top:0px" data-y="-5"><p class="t36">→ 1. Practice with Blender</p></div>
-<div class="blk blk--gal" style="margin-top:33px" data-y="64"><div class="cols"><img fetchpriority="high" decoding="async" src="assets/blender/01.jpg" style="width:421.4px;height:421.4px;object-fit:cover;object-position:center" alt=""><video autoplay muted loop playsinline controls preload="metadata" src="assets/blender/02.mp4"></video><img loading="lazy" decoding="async" src="assets/blender/03.jpg" style="width:420.4px;height:378.0px;object-fit:cover;object-position:center" alt=""><video autoplay muted loop playsinline controls preload="metadata" src="assets/blender/04.mp4"></video><img loading="lazy" decoding="async" src="assets/blender/05.jpg" style="width:420.4px;height:303.2px;object-fit:cover;object-position:center" alt=""><video autoplay muted loop playsinline controls preload="metadata" src="assets/blender/06.mp4"></video><img loading="lazy" decoding="async" src="assets/blender/07.jpg" style="width:421.4px;height:281.0px;object-fit:cover;object-position:center" alt=""><video autoplay muted loop playsinline controls preload="metadata" src="assets/blender/08.mp4"></video><img loading="lazy" decoding="async" src="assets/blender/09" style="width:420.4px;height:535.6px;object-fit:cover;object-position:center" alt=""><img loading="lazy" decoding="async" src="assets/blender/10" style="width:421.4px;height:493.2px;object-fit:cover;object-position:center" alt=""></div></div>
+<div class="blk" style="min-height:36.3px" data-y="0.0"><p class="t36">→ 1. Practice with Blender</p></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="63.8"><div class="mcol" style="display:flex;align-items:flex-start"><div class="mcol__col" style="width:49.3056%;flex:0 0 49.3056%"><video style="width:100.0000%;height:auto;aspect-ratio:426/426;object-fit:cover;object-position:center" src="assets/blender/mp4_D2006648.mp4" autoplay muted loop playsinline controls preload="metadata"></video><video style="width:100.0000%;height:auto;aspect-ratio:426/284;object-fit:cover;object-position:center;margin-top:13.00px" src="assets/blender/mp4_J2006654.mp4" autoplay muted loop playsinline controls preload="metadata"></video><img style="width:100.0000%;height:auto;aspect-ratio:426/499;object-fit:cover;object-position:center;margin-top:12.90px" src="assets/blender/fix_Y2006656.png" alt="" loading="lazy" decoding="async"></div><div class="mcol__col" style="width:49.1898%;flex:0 0 49.1898%;margin-left:13.00px"><video style="width:100.0000%;height:auto;aspect-ratio:425/382;object-fit:cover;object-position:center" src="assets/blender/mp4_X2006652.mp4" autoplay muted loop playsinline controls preload="metadata"></video><video style="width:100.0000%;height:auto;aspect-ratio:425/306;object-fit:cover;object-position:center;margin-top:13.00px" src="assets/blender/mp4_Y2006653.mp4" autoplay muted loop playsinline controls preload="metadata"></video><img style="width:100.0000%;height:auto;aspect-ratio:425/542;object-fit:cover;object-position:center;margin-top:12.90px" src="assets/blender/fix_U2006656.png" alt="" loading="lazy" decoding="async"></div></div></div>
 </main>
 <script src="script.js"></script>
 <script>
@@ -72,21 +72,32 @@
   var main = document.querySelector('.feed--page');
   if (!main) return;
   function align() {
-    [].slice.call(main.children).forEach(function (el) {
+    var blocks = [].slice.call(main.children);
+    var bottom = 0;
+    blocks.forEach(function (el) {
       el.style.marginTop = '0px';
+      var h = el.getBoundingClientRect().height;
+      var top = bottom;
       var target = parseFloat(el.getAttribute('data-y'));
-      if (isNaN(target)) return;
-      var abs = el.getBoundingClientRect().top + window.scrollY;
-      el.style.marginTop = Math.max(0, target - abs) + 'px';
+      if (isNaN(target)) { bottom = top + h; return; }
+      el.style.marginTop = (target - top) + 'px';
+      bottom = target + h;
     });
   }
-  window.addEventListener('load', align);
-  window.addEventListener('resize', align);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
-  setTimeout(align, 400);
-  setTimeout(align, 1200);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', align);
-  else align();
+  function schedule() { align(); requestAnimationFrame(align); }
+  window.addEventListener('load', schedule);
+  window.addEventListener('resize', schedule);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  [].slice.call(document.images).forEach(function (im) {
+    if (im.complete) return;
+    im.addEventListener('load', schedule);
+    im.addEventListener('error', schedule);
+  });
+  setTimeout(schedule, 300);
+  setTimeout(schedule, 900);
+  setTimeout(schedule, 2000);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);
+  else schedule();
 })();
 </script></body>
 </html>
