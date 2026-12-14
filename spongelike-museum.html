@@ -62,10 +62,10 @@
   </h1>
 </aside>
 <main class="feed feed--page">
-<div class="blk" style="margin-top:0px" data-y="-5"><p class="t36">→ 1. Spongelike museum</p><p class="t36">Spongelike museum is a series of work I’m currently produced--which is related to my project the ideal museum, other work will be uploaded in the future.</p></div>
-<div class="blk blk--gal" style="margin-top:115px" data-y="181"><div class="row"><div class="row__line" style="gap:0px"><img fetchpriority="high" decoding="async" style="width:855.0px;height:542.7px;object-fit:cover;object-position:center" src="assets/spongelike/01.jpg" alt=""></div></div></div>
-<div class="blk blk--gal" style="margin-top:28px" data-y="746"><div class="row"><div class="row__line" style="gap:0px"><img loading="lazy" decoding="async" style="width:855.0px;height:1208.7px;object-fit:cover;object-position:center" src="assets/spongelike/02.jpg" alt=""></div></div></div>
-<div class="blk blk--gal" style="margin-top:22px" data-y="1964"><div class="row"><div class="row__line" style="gap:0px"><img loading="lazy" decoding="async" style="width:855.0px;height:1208.7px;object-fit:cover;object-position:center" src="assets/spongelike/03.jpg" alt=""></div></div></div>
+<div class="blk" style="min-height:729.7px" data-y="0.0"><p class="t36">→ 1. Spongelike museum</p><p class="t36">Spongelike museum is a series of work I’m currently produced--which is related to my project the ideal museum, other work will be uploaded in the future.</p></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="181.4"><div class="row__line"><img style="width:100.0000%;height:auto;aspect-ratio:864/548;object-fit:cover;object-position:center" src="assets/2.jpg" alt="" loading="lazy" decoding="async"></div></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="757.3"><div class="row__line"><img style="width:100.0000%;height:auto;aspect-ratio:864/1222;object-fit:cover;object-position:center" src="assets/spongelike/02.jpg" alt="" loading="lazy" decoding="async"></div></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="2000.9"><div class="row__line"><img style="width:100.0000%;height:auto;aspect-ratio:864/1222;object-fit:cover;object-position:center" src="assets/spongelike/03.jpg" alt="" loading="lazy" decoding="async"></div></div>
 </main>
 <script src="script.js"></script>
 <script>
@@ -74,21 +74,32 @@
   var main = document.querySelector('.feed--page');
   if (!main) return;
   function align() {
-    [].slice.call(main.children).forEach(function (el) {
+    var blocks = [].slice.call(main.children);
+    var bottom = 0;
+    blocks.forEach(function (el) {
       el.style.marginTop = '0px';
+      var h = el.getBoundingClientRect().height;
+      var top = bottom;
       var target = parseFloat(el.getAttribute('data-y'));
-      if (isNaN(target)) return;
-      var abs = el.getBoundingClientRect().top + window.scrollY;
-      el.style.marginTop = Math.max(0, target - abs) + 'px';
+      if (isNaN(target)) { bottom = top + h; return; }
+      el.style.marginTop = (target - top) + 'px';
+      bottom = target + h;
     });
   }
-  window.addEventListener('load', align);
-  window.addEventListener('resize', align);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
-  setTimeout(align, 400);
-  setTimeout(align, 1200);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', align);
-  else align();
+  function schedule() { align(); requestAnimationFrame(align); }
+  window.addEventListener('load', schedule);
+  window.addEventListener('resize', schedule);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  [].slice.call(document.images).forEach(function (im) {
+    if (im.complete) return;
+    im.addEventListener('load', schedule);
+    im.addEventListener('error', schedule);
+  });
+  setTimeout(schedule, 300);
+  setTimeout(schedule, 900);
+  setTimeout(schedule, 2000);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);
+  else schedule();
 })();
 </script></body>
 </html>
