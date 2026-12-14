@@ -49,11 +49,27 @@
         nw: el.naturalWidth || el.videoWidth || 0, nh: el.naturalHeight || el.videoHeight || 0
       });
     });
+    // 原站的媒体多是 background-image 渲染或带 hash 的 media-item，
+    // <img> 抓不到，这里单独量一遍
+    const media = [];
+    doc.querySelectorAll('*').forEach(function (el) {
+      const hh = el.getAttribute ? el.getAttribute('hash') : null;
+      const cs2 = win.getComputedStyle(el);
+      const bg = cs2.backgroundImage || '';
+      const hasBg = bg.indexOf('url(') > -1;
+      if (!hh && !hasBg) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 0.5 || r.height < 0.5) return;
+      media.push({ tag: el.tagName.toLowerCase(), hash: hh || '',
+        bg: bg.slice(-100),
+        x: +(r.left + win.scrollX).toFixed(1), y: +(r.top + win.scrollY).toFixed(1),
+        w: +r.width.toFixed(1), h: +r.height.toFixed(1) });
+    });
     const doc0 = doc.documentElement;
     return {
       url: doc.location.href, title: doc.title, vw: win.innerWidth,
       scrollH: Math.max(doc0.scrollHeight, doc.body ? doc.body.scrollHeight : 0),
-      els: els, imgs: imgs
+      els: els, imgs: imgs, media: media
     };
   }
 
