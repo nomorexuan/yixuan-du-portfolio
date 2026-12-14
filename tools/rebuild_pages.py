@@ -339,28 +339,40 @@ def resolve_slideshow(members):
 
     原站把末尾若干张排到首张之前（无限循环的「克隆」段），因此实测 x 里会出现
     负数/小于右栏左边界的成员；把它们转到轨道开头并整体左移即可复现。
+
+    实测 x 一律不改（规格是原站测量记录）；只有测不到尺寸/位置的成员才回填推算值。
     """
     n = len(members)
     known = [m for m in members if m['x']]
+    xs = set(round(m['x'], 1) for m in known)
+    stacked = len(xs) == 1 and len(known) >= 2      # scrub 轮播：所有幻灯叠在同一位置
+    base_y = min((m['y'] for m in known if m['y']), default=0.0)
+    if stacked:
+        k = 0
+        order = list(members)
+        for i, m in enumerate(order):
+            if not m['x']:
+                m['x'] = CONTENT_X
+            if not m['w']:
+                m['w'] = CONTENT_W
+                m['h'] = CONTENT_W
+            if not m['y']:
+                m['y'] = base_y
+        return order, k, True
     before = [m for m in known if m['x'] < CONTENT_X]
     k = len(before)
     order = (members[n - k:] + members[:n - k]) if k else list(members)
-    base_y = min((m['y'] for m in known if m['y']), default=0.0)
-    out = []
     for i, m in enumerate(order):
-        m['x'] = CONTENT_X + (i - k) * CONTENT_W
-        if not m['w']:
+        if not m['x']:
+            m['x'] = CONTENT_X + (i - k) * CONTENT_W   # 未测到位置的成员：回填推算值
             m['w'] = CONTENT_W
             m['h'] = CONTENT_W
         if not m['y']:
             m['y'] = base_y
-        out.append(m)
-    return out, k
+    return order, k, False
 
 
-def render_slideshow(members, k):
-    xs = set(round(m['x'], 1) for m in members)
-    stacked = len(xs) == 1
+def render_slideshow(members, k, stacked=False):
     mode = ' data-mode="stacked"' if stacked else ''
     cls = 'slideshow slideshow--stacked' if stacked else 'slideshow'
     parts = ['<div class="%s" data-slideshow%s data-start="%d"><div class="slideshow__track">'
@@ -386,8 +398,9 @@ def make_units(members, kind):
         cols = cols_of(members)
         return [{'kind': 'cols', 'cols': cols, 'y': min(m['y'] for m in members)}]
     if kind == 'slideshow':
-        ms, k = resolve_slideshow(members)
-        return [{'kind': 'slideshow', 'members': ms, 'start': k, 'y': ms[0]['y']}]
+        ms, k, stacked = resolve_slideshow(members)
+        return [{'kind': 'slideshow', 'members': ms, 'start': k,
+                 'stacked': stacked, 'y': min(m['y'] for m in ms if m['y'])}]
     # 独立 media-item：整宽图各自成行，其余按 justify / 砌石判定
     chunk = []
     for m in sorted(members, key=lambda z: (z['y'], z['x'])):
@@ -548,7 +561,7 @@ ALIGN_JS = """<script>
 # --------------------------------------------------------------- 主流程
 def unit_html(u):
     if u['kind'] == 'slideshow':
-        return render_slideshow(u['members'], u['start'])
+        return render_slideshow(u['members'], u['start'], u.get('stacked'))
     if u['kind'] == 'cols':
         return render_cols(u['cols'])
     if u['kind'] == 'row':
