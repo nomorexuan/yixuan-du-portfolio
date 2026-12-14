@@ -44,6 +44,31 @@ def login_cookies():
     return {}
 
 
+def load_unlocked(page, url, tries=6):
+    """打开页面并确认没有撞上密码墙。
+
+    Cargo 的鉴权 cookie 偶尔第一次不生效（页面返回 "This site is private."），
+    这时 reload 一次通常就好了。"""
+    for i in range(tries):
+        try:
+            page.goto(url, wait_until='domcontentloaded', timeout=90000)
+        except Exception as e:
+            print('   goto 失败', str(e)[:60])
+            page.wait_for_timeout(2500)
+            continue
+        page.wait_for_timeout(3500)
+        try:
+            txt = page.evaluate('document.body.innerText.replace(/\\s+/g, " ").slice(0, 200)') or ''
+        except Exception:
+            txt = ''
+        if 'This site is private' in txt:
+            print('   撞密码墙，重试', i + 1)
+            page.wait_for_timeout(3000)
+            continue
+        return True
+    return False
+
+
 def scroll_all(page):
     page.wait_for_timeout(2500)
     try:
@@ -79,8 +104,11 @@ def main():
              'secure': True, 'httpOnly': True}
             for k, v in cookies.items()]})
         print('cookie 已注入浏览器')
-        page.goto(BASE + '/', wait_until='domcontentloaded', timeout=90000)
-        page.wait_for_timeout(6000)
+        if not load_unlocked(page, BASE + '/'):
+            print('!! 首页始终撞密码墙，放弃')
+            b.close()
+            sys.exit(1)
+        page.wait_for_timeout(2500)
         txt = page.evaluate('document.body.innerText.replace(/\\s+/g, " ").slice(0, 200)')
         print('页面文字:', txt[:150])
         scroll_all(page)
@@ -97,8 +125,9 @@ def main():
             if not hh.startswith('/'):
                 hh = '/' + hh
             try:
-                page.goto(BASE + hh, wait_until='domcontentloaded', timeout=90000)
-                page.wait_for_timeout(2500)
+                if not load_unlocked(page, BASE + hh):
+                    print('   ! 跳过（密码墙）', hh)
+                    continue
                 scroll_all(page)
                 dd = page.evaluate(EVAL)
                 pages_out.append(dd)

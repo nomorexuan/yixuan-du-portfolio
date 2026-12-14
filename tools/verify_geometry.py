@@ -1,0 +1,78 @@
+# -*- coding: utf-8 -*-
+"""几何保真校验 v2：复刻版 vs page_spec.json（原站实测），逐媒体盒比对 x/y/w/h + 页面总高。"""
+import json, pathlib, sys, asyncio
+from playwright.sync_api import sync_playwright
+S = pathlib.Path('/workspace/work/snapshots')
+spec = json.loads((S/'page_spec.json').read_text())
+PORT = int(sys.argv[1]) if len(sys.argv)>1 else 4174
+
+MEASURE = """() => {
+  const out = [];
+  document.querySelectorAll('main.feed--page img, main.feed--page video').forEach(el => {
+    const r = el.getBoundingClientRect();
+    out.push({src: el.getAttribute('src'), x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height});
+  });
+  return {items: out, scrollH: document.documentElement.scrollHeight};
+}"""
+
+def main():
+    TOL = 1.5
+    total_bad = 0
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
+        pg = b.new_context(viewport={'width':1440,'height':900}).new_page()
+        for slug, sp in spec.items():
+            pg.goto('http://127.0.0.1:%d/%s.html'%(PORT,slug), wait_until='load', timeout=60000)
+            pg.wait_for_timeout(1200)
+            H = pg.evaluate('document.documentElement.scrollHeight')
+            y=0
+            while y < H+1200:
+                pg.evaluate('(v)=>window.scrollTo(0,v)',y); pg.wait_for_timeout(160); y+=800
+            pg.wait_for_timeout(2500)
+            pg.evaluate('()=>window.scrollTo(0,0)'); pg.wait_for_timeout(900)
+            # 强制 eager 加载所有懒加载图片（有些块在视口外）
+            pg.evaluate("() => { document.querySelectorAll('main.feed--page img[loading=lazy]').forEach(e => e.loading='eager'); }")
+            pg.wait_for_timeout(3000)
+            d = pg.evaluate(MEASURE)
+            rep = d['items']
+            # 目标序列（按 page_spec 的块序展开，含视口外的幻灯片）
+            tgt=[]
+            for blk in sp['blocks']:
+                if blk['kind']=='solo':
+                    tgt.append({'file':blk['file'],'w':blk['w'],'h':blk['h'],'x':blk['x'],'y':blk['y']})
+                else:
+                    for m in blk['members']:
+                        tgt.append({'file':m['file'],'w':m['w'],'h':m['h'],'x':m['x'],'y':m['y']})
+            # 目标里有 0x0（未加载）的跳过；按文件名配对
+            tmap={}
+            for t in tgt:
+                if t['file'] and t['w'] and t['w']>1:
+                    tmap.setdefault(t['file'],[]).append(t)
+            rmap={}
+            for r in rep:
+                rmap.setdefault(r['src'],[]).append(r)
+            bad=[]; checked=0
+            for f, tl in tmap.items():
+                rl = rmap.get(f)
+                if not rl:
+                    bad.append((f,'缺文件',None)); continue
+                # 同名多个时按顺序配对
+                for i,t in enumerate(rl):
+                    if i>=len(tl): break
+                    g=tl[i]; checked+=1
+                    dv=[abs(t['x']-g['x']),abs(t['y']-g['y']),abs(t['w']-g['w']),abs(t['h']-g['h'])]
+                    if max(dv)>TOL:
+                        bad.append((f,'dx=%.1f dy=%.1f dw=%.1f dh=%.1f'%(dv[0],dv[1],dv[2],dv[3]),
+                                   '目标 %.0fx%.0f@%.0f,%.0f 实测 %.0fx%.0f@%.0f,%.0f'%(g['w'],g['h'],g['x'],g['y'],t['w'],t['h'],t['x'],t['y'])))
+            extra=[f for f in rmap if f not in tmap]
+            print('== %-28s 原站块=%d 目标媒体=%d 复刻媒体=%d  校验 %d  不符 %d  多余 %d  页高 %d/%d' % (
+                slug, len(sp['blocks']), len(tgt), len(rep), checked, len(bad), len(extra), H, sp['scrollH']))
+            for x in bad[:6]: print('     !', x[0][-26:], x[1], '|', x[2] if len(x)>2 else '')
+            for f in extra[:6]: print('     + 多余', f)
+            total_bad += len(bad)+len(extra)
+        b.close()
+    print('\n总问题数:', total_bad)
+    return 0 if total_bad==0 else 1
+
+if __name__=='__main__':
+    sys.exit(main())

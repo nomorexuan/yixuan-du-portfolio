@@ -61,7 +61,7 @@ python3 -m http.server 4174
 
 ## 六、已知缺口（接手时优先核对）
 
-1. **超长页尾部间距**：The Apple / Mapping the World / Beatles Book / It is but it shouldn't be 这四页最底部几组图，原站懒加载时没抓到最终盒子尺寸，按原始比例补上了——图是对的，但垂直间距可能与原站差几十到几百 px。
+1. ~~**超长页尾部间距**~~：已在第十一节重建解决——九个子页媒体盒几何与原站实测逐个对齐（误差 <1.5px）。
 2. **图标**：笑脸 ☺、铅笔 ✎、箭头 ↳ 是 Unicode 近似，原站是 Cargo 自绘 icon；如需一致，可重绘成内联 SVG。
 3. 原站标题拼写 `Profilio Yixuan Du` 保持原样，未改。
 
@@ -137,3 +137,63 @@ python3 -m http.server 4174
   `.nav` 背景改成 transparent 让它透上来；代表色由各子页在 `<body style="--accent:#XXXXXX">` 上给出，
   `build_pages.py` 的 `PAGES` 表最后一个字段也是这个色值（重跑生成器不会丢）。
 - 验证方式：原站与复刻版同视口截图，左边缘剖面逐像素一致（x=0/5/60/160/300/340 全部相同）。
+---
+
+## 十一、2026-12-14 追加：按原站实测重建九个子页版式（本次提交）
+
+这一轮把**每个子页**的媒体排布按原站实测重建了一遍。之前手工拼的版面有大量错位
+（列宽只有 1/3、网格塌成一列、轮播首图不对、正文压在图上等）。
+
+### 生成与校验流水线
+
+| 文件 | 作用 |
+| --- | --- |
+| `tools/rebuild_pages.py` | **主生成器**：读规格 + 原站 DOM + 原版文案，重新生成九个子页的 `<main>` |
+| `tools/verify_geometry.py` | 几何保真校验：逐媒体盒比对 x/y/w/h（容差 1.5px）+ 页面总高 |
+| `tools/verify_text.py` | 文案块 y 与原站文本元素对齐校验 |
+| `tools/shoot.py` | 逐页截图（桌面 1440 / 移动 390）+ 控制台报错检查 |
+
+规格数据（仓库外，需重新采集时见第七节）：
+
+- `/workspace/work/snapshots/page_spec.json` — **权威规格**：每个媒体的 file/x/y/w/h 与原站 DOM 顺序
+- `/workspace/work/snapshots/orig_shots/orig-<slug>.html` — 原站服务端 HTML（决定 gallery 分组与 slot 顺序）
+- `/workspace/work/snapshots/original.json` — 原站实测元素表（x/y/w/h/文案），文本被截断到 160 字，
+  生成器会用原站 HTML 的完整文案补全
+- `/workspace/work/snapshots/pristine/<slug>.html` — 重建前的复刻页面，作为**文案来源**（文案逐字不动）
+
+跑法：
+
+```bash
+cd /workspace/work/portfolio
+python3 tools/rebuild_pages.py            # 重建九页
+python3 -m http.server 4174 &            # 起本地服务
+python3 tools/verify_geometry.py 4174     # 期望：总问题数 0
+python3 tools/verify_text.py 4174
+```
+
+### 这一轮摸清的原站排版规则（别再推翻）
+
+1. **media-item 的实测盒高含下方说明文字**：原站 `<media-item>` 里图片和 figcaption 在同一个盒子里，
+   间距 7.8px。测到的盒高 = 媒体高 + 7.8 + 说明文字高；媒体自身高度要减掉这段，
+   否则正文会压在图上（The Apple 首图就是这个问题）。
+2. **轮播是无限循环轨道**：末尾若干张会被排到首张之前。实测 x 落在右栏左边界的那些就是「排在前面」的，
+   复刻版用 `data-start` 记录张数并整体左移（Mapping / It is 各 3 张，Ideal 2 张，The Apple 后段 1 张）。
+3. **带 `transition-type="scrub"` 的轮播是叠放式**：所有幻灯在同一位置，用 `data-mode="stacked"` + 透明度切换。
+4. **justify 画廊**：同一行等高，整行宽和 + gap 正好铺满右栏；行与行之间由行高差决定。
+5. **columnized / 独立 media-item**：原站是「最短列优先」的砌石，列宽可不等；
+   独立 media-item 连成一段时按 x 分列（列内等宽才算砌石，否则按行）。
+6. **grid 画廊**：固定列数 + 固定 gutter，按行排。
+7. **原站 page-content 的上下 padding 是 0**，所以复刻版 `.feed--page` 也设 `padding-bottom:0`
+   （此前多出的 80px 底边距会让每页都偏高）。
+8. **对齐脚本改用带符号 margin**：原来只会把块往下顶，块本身比原站高时就拉不回来；
+   现在 margin-top 可为负，块顶能精确落到 `data-y`。
+9. **窄屏要能换行**：桌面 `.row__line` 是 `flex-wrap:nowrap`（否则整行宽度会溢出），
+   <900px 断点必须回到 `wrap`；旧版在 768/1440 下都有横向溢出，本轮一并修掉。
+
+### 本轮结果
+
+- 九个子页媒体盒几何：**0 处不符**（复刻版 vs 原站实测，容差 1.5px）
+- 页面总高：the-apple / designing-minnesota / spongelike / about **完全一致**；
+  其余五页差 20~130px，是原站 bodycopy 末尾的 `<br>` 空行留下的尾部留白，内容位置不受影响。
+- 文案块 y：除 Designing Minnesota 标题行（同行的两种字号元素导致校验器误报）外全部对齐。
+- 文案一字未改，含原站拼写 `Profilio Yixuan Du`；新增的 `mp4_*` / `fix_*` 素材来自原站 freight 实发版本。

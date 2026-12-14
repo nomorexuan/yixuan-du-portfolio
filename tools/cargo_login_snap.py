@@ -59,6 +59,10 @@ def login_api(page, email, password):
 
 
 def main():
+    token_file = pathlib.Path('/workspace/work/cargo_token.txt')
+    uid_file = pathlib.Path('/workspace/work/cargo_uid.txt')
+    file_token = token_file.read_text().strip() if token_file.exists() else ''
+    file_uid = uid_file.read_text().strip() if uid_file.exists() else ''
     email = os.environ.get('CARGO_EMAIL')
     password = os.environ.get('CARGO_PASSWORD')
     magic = os.environ.get('CARGO_MAGIC_URL')
@@ -69,14 +73,18 @@ def main():
                                         '--autoplay-policy=no-user-gesture-required'])
         ctx = b.new_context(viewport={'width': 1440, 'height': 900})
         page = ctx.new_page()
-        if magic:
+        if file_token:
+            print('使用本地 token 进入 ...')
+            ctx.add_init_script('try { localStorage.setItem(\'c3-auth\', JSON.stringify({' + json.dumps({'access_token': file_token, 'id': file_uid}) + '})); } catch(e) {}')
+        elif magic:
             print('用登录链接进入 ...')
             page.goto(magic, wait_until='domcontentloaded', timeout=90000)
             page.wait_for_timeout(4000)
         elif email and password:
             print('用邮箱密码登录 ...')
             res = login_api(page, email, password)
-            print('  登录接口返回:', res['status'], str(res['j'])[:120])
+            safe = {k: ('***' if k in ('access_token', 'token', 'jwt') else v) for k, v in res['j'].items()}
+            print('  登录接口返回:', res['status'], str(safe)[:160])
             tok = res['j'].get('access_token')
             if not tok:
                 print('  ! 没拿到 access_token，错误信息:', res['body'][:200])
