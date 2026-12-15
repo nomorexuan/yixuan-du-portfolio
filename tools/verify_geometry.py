@@ -10,7 +10,9 @@ BASE = sys.argv[2] if len(sys.argv)>2 else None   # 可选：直接校验线上�
 MEASURE = """() => {
   const out = [];
   document.querySelectorAll('main.feed--page img, main.feed--page video').forEach(el => {
-    const r = el.getBoundingClientRect();
+    // eye-roll 的动画加在外层壳上，量壳（对应原站的 media-item 盒）才不会被内部位移带偏
+    const box = el.closest('.er') || el;
+    const r = box.getBoundingClientRect();
     out.push({src: el.getAttribute('src'), x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height});
   });
   return {items: out, scrollH: document.documentElement.scrollHeight};

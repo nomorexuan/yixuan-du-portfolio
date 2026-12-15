@@ -262,9 +262,13 @@ def media_tag(m, extra='', lazy=True, base=CONTENT_W):
     if f.lower().endswith(('.mp4', '.mov', '.webm')):
         return ('<video style="%s" src="%s" autoplay muted loop playsinline '
                 'controls preload="metadata"></video>' % (style, f))
-    eye = ' data-eye-roll' if f in EYE_ROLL_FILES else ''
-    return ('<img style="%s" src="%s" alt="" loading="%s" decoding="async"%s>'
-            % (style, f, 'lazy' if lazy else 'eager', eye))
+    if f in EYE_ROLL_FILES:
+        # 原站 eye-roll：动画发生在外层壳（figure）上，壳才是对应原站 media-item 的那个盒
+        return ('<span class="er" style="%s"><img style="width:100%%;height:100%%;'
+                'object-fit:cover;object-position:center" src="%s" alt="" loading="%s" '
+                'decoding="async"></span>' % (style, f, 'lazy' if lazy else 'eager'))
+    return ('<img style="%s" src="%s" alt="" loading="%s" decoding="async">'
+            % (style, f, 'lazy' if lazy else 'eager'))
 
 
 def rows_of(members):

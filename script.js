@@ -70,10 +70,11 @@ document.querySelectorAll('[data-slideshow]').forEach(function (box) {
 // eye-roll —— 原站 Cargo 的「眼睛睁开」效果：滚动到位时图片由上往下逐渐显现。
 // 参数来自原站实测：元素顶在视口底下方 69px 时开始显现，再滚 1470px 完全显现。
 (function eyeRoll(){
-  var els = document.querySelectorAll('[data-eye-roll]');
+  // 量外壳 .er 的位置：内部 img 带着 transform，用它自己的 rect 会把位移算进进度里
+  var els = document.querySelectorAll('.er');
   if (!els.length) return;
-  var START = 69;
-  var SPAN = 1470;
+  var START = 43;
+  var SPAN = 63;
   function update(){
     var vh = window.innerHeight;
     for (var i = 0; i < els.length; i++) {

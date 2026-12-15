@@ -238,10 +238,15 @@ body::before{
    这里用 clip-path 由上往下揭开 + 整体淡入来还原「眼皮拉开」的观感；
    刻意不用 transform —— 几何校验量的是 getBoundingClientRect，
    transform 会把盒子位置挪掉 40px。 */
-.row__line img[data-eye-roll],
-.slideshow__track img[data-eye-roll]{
-  opacity: var(--er, 0);
-  clip-path: inset(calc((1 - var(--er, 0)) * 100%) 0 0 0);
+.er{display:block;overflow:hidden;position:relative}
+.er>img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  transform:translateY(calc((1 - var(--er, 0)) * 40px));
+  opacity:var(--er, 0);
+  will-change:transform,opacity;
 }
 
 /* ---------- 原站 flying-object ----------
@@ -269,10 +274,10 @@ body::before{
   animation-iteration-count:1;
   animation-fill-mode:both;
 }
-.flying__flier--1{animation-name:fly1-80;animation-delay:2s}
-.flying__flier--2{animation-name:fly2-80;animation-delay:6.5s}
-.flying__flier--3{animation-name:fly3-80;animation-delay:11s}
-.flying__flier--4{animation-name:fly4-80;animation-delay:15.5s}
+.flying__flier--1{animation-name:fly1-80;animation-delay:3.9s}
+.flying__flier--2{animation-name:fly2-80;animation-delay:8.16s}
+.flying__flier--3{animation-name:fly3-80;animation-delay:12.42s}
+.flying__flier--4{animation-name:fly4-80;animation-delay:16.68s}
 .flying__spin{
   display:block;
   width:100%;
@@ -286,23 +291,23 @@ body::before{
 }
 @keyframes fly1-80{
   0%{transform:translate3d(-841px,-265px,0)}
-  10%{transform:translate3d(806px,-327px,0)}
-  100%{transform:translate3d(-274px,1313px,0)}
+  2%{transform:translate3d(586px,-349px,0)}
+  100%{transform:translate3d(-739px,1193px,0)}
 }
 @keyframes fly2-80{
   0%{transform:translate3d(-841px,-265px,0)}
-  10%{transform:translate3d(1148px,-86px,0)}
-  100%{transform:translate3d(-1032px,904px,0)}
+  2%{transform:translate3d(-783px,1260px,0)}
+  100%{transform:translate3d(434px,-282px,0)}
 }
 @keyframes fly3-80{
   0%{transform:translate3d(-841px,-265px,0)}
-  10%{transform:translate3d(-814px,1183px,0)}
-  100%{transform:translate3d(676px,-457px,0)}
+  2%{transform:translate3d(1191px,318px,0)}
+  100%{transform:translate3d(-858px,891px,0)}
 }
 @keyframes fly4-80{
   0%{transform:translate3d(-841px,-265px,0)}
-  10%{transform:translate3d(-787px,687px,0)}
-  100%{transform:translate3d(1403px,237px,0)}
+  2%{transform:translate3d(-918px,865px,0)}
+  100%{transform:translate3d(1131px,262px,0)}
 }
 
 
