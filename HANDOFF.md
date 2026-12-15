@@ -256,3 +256,64 @@ python3 tools/verify_text.py 4174
   `original.json` 保持还原版不动；`rebuild_pages.py` / `verify_text.py` 都读它。
 - `tools/cargo_login_snap.py` 修了三处：token 在 `jdata` 里、导航链接缺前导斜杠、token 不落盘
   （单 token 进不去，必须走邮箱密码登录 + CDP `Network.setCookies`，cookie 名带冒号）。
+
+## 十三、2026-12-15 追加：还原原站的趣味交互（本次提交）
+
+原站的"趣味"其实只有两处 Cargo 组件效果，用户在复刻版里没找到，本轮补上。
+排查方法写在 `tools/cargo_probe_*.py`（登录原站 → 穿 shadow DOM 采样 → 抓轨迹）。
+
+### 1. eye-roll（the-apple，4 张图）
+
+原站 `the-apple` 有 4 个 `media-item` 带 `uses="eye-roll"`，
+对应复刻版的 `assets/apple/03.png / 06.png / 08.png / 10.png`
+（原站素材 `H1696678… / G1696678… / J1696678… / H1696678…`，
+与复刻版同名素材**像素完全一致**，平均像素差 0.00）。
+
+机制（实测得出）：每个媒体内部有 `--scroll-progress` 变量随滚动变化，
+驱动两件事——`figure` 下移 40px、`sizing-frame` 透明度 0→1。
+合起来就是：**滚动到位时图片从下方 40px、透明度 0 逐渐"睁开"**。
+
+拟合出的映射：元素顶在**视口底下方 69px** 时开始显现，再滚 **1470px** 完全显现
+（用 the-apple 第一张图实测反推；另三张因文档位置不同，起始点差 53px，肉眼无感）。
+
+**实现没有照抄 transform，是刻意的**：
+几何校验量的是 `getBoundingClientRect()`，给 img 加 `translateY(40px)` 会把盒位挪掉，
+让几何校验报出假回归。所以改用 `clip-path: inset()` 由上往下揭开 + 整体淡入，
+观感接近「眼皮拉开」，且**不改动盒子位置**。
+
+### 2. flying-object（designing-minnesota）
+
+原站该页有一个 `position:fixed; z-index:9999` 的飞行层，
+里面一张 A4 印刷图（`A4-collection-print_-1.jpg`，2480×3508，素材已存 `assets/flying/flying.jpg`）
+从视口左外侧斜飞过屏幕，**边飞边自转**（spinner 34s 一圈）。
+
+实测参数：`scale=18.4vmax`（1440 视口下 265px）、`delay=2s`、`dur=2.5s`、`iter=1`、
+`rotation=66`、`speed=90`、`flight-path=3121`。
+原站是**动态创建** 4 个 flier 轮流飞，每 4.5s 换一条路径；
+四条路径已按逐帧采样拟合（起点均为视口 (-265,-265)，各有一个拐点，之后匀速直线）：
+
+| 路径 | 拐点（视口坐标） | 方向 | 复刻 keyframes |
+|------|----------------|------|----------------|
+| fly1-80 | (1382,-327) | 左下 | `fly1-80` |
+| fly2-80 | (1724,-86)  | 左下偏平 | `fly2-80` |
+| fly3-80 | (-238,1183) | 右上 | `fly3-80` |
+| fly4-80 | (-211,687)  | 右上偏平 | `fly4-80` |
+
+复刻版把飞行层放在 `</main>` **之外**（不进文档流 → 页高与几何校验都不受影响），
+`left:var(--nav-w)` 与原站一致（1440 下都是 576）；窄屏 `--nav-w` 变成 100vw，
+所以补了 `@media(max-width:899px){.flying{left:0}}`，否则整段飞出视口。
+
+### 3. 顺带确认的
+
+- 原站**没有**数字时钟，复刻版 index 的时钟是当初自己加的，属于加分项，保留。
+- 原站除跑马灯、图片点击放大外，**没有别的 hover 效果**（实测 hover 前后 computed style 全等）。
+- 原站主样式表里那一大堆 `scrollAnimation*` / `scrollTransition*` keyframes
+  是 Cargo 平台的预设库，**用户一个都没用**（滚动全页采样，命中 0）。
+- `text-icon`（about 标题旁的弯箭头、左栏对话气泡）是 Cargo 专有图标字形，**仍未还原**（见第十二节）。
+
+### 素材下载（踩过的坑）
+
+`https://freight.cargo.site/w/1600/i/<hash>/<display_name>` **用 curl 直连完全正常**
+（200 / image/jpeg），但用 Playwright 的 `ctx.request.get()` 会 **403**
+（带着登录 cookie 反而触发风控）。别用带 cookie 的请求去拿 CDN 文件。
+`display_name` 从 `https://api.cargo.site/v1/media/<hash>` 拿（要登录）。

@@ -235,14 +235,36 @@ def media_style(m, base=CONTENT_W):
             'object-fit:cover;object-position:center' % (pct(m['w'], base), round(m['w']), round(m['h'])))
 
 
+# 原站用 eye-roll 效果的媒体：滚动到位时图片才逐渐"睁开"
+EYE_ROLL_FILES = {
+    'assets/apple/03.png', 'assets/apple/06.png',
+    'assets/apple/08.png', 'assets/apple/10.png',
+}
+
+# 原站 designing-minnesota 的 flying-object：一张图从视口外飞过，边飞边转
+FLYING_HTML = (
+    '<div class="flying" aria-hidden="true">'
+    '<div class="flying__flier flying__flier--1"><span class="flying__spin">'
+    '<img src="assets/flying/flying.jpg" alt="" decoding="async"></span></div>'
+    '<div class="flying__flier flying__flier--2"><span class="flying__spin">'
+    '<img src="assets/flying/flying.jpg" alt="" decoding="async"></span></div>'
+    '<div class="flying__flier flying__flier--3"><span class="flying__spin">'
+    '<img src="assets/flying/flying.jpg" alt="" decoding="async"></span></div>'
+    '<div class="flying__flier flying__flier--4"><span class="flying__spin">'
+    '<img src="assets/flying/flying.jpg" alt="" decoding="async"></span></div>'
+    '</div>'
+)
+
+
 def media_tag(m, extra='', lazy=True, base=CONTENT_W):
     f = m.get('file') or ''
     style = media_style(m, base) + extra
     if f.lower().endswith(('.mp4', '.mov', '.webm')):
         return ('<video style="%s" src="%s" autoplay muted loop playsinline '
                 'controls preload="metadata"></video>' % (style, f))
-    return ('<img style="%s" src="%s" alt="" loading="%s" decoding="async">'
-            % (style, f, 'lazy' if lazy else 'eager'))
+    eye = ' data-eye-roll' if f in EYE_ROLL_FILES else ''
+    return ('<img style="%s" src="%s" alt="" loading="%s" decoding="async"%s>'
+            % (style, f, 'lazy' if lazy else 'eager', eye))
 
 
 def rows_of(members):
@@ -702,6 +724,9 @@ def rebuild(slug, sp, els_by_url, dry=False):
     parts = [b['html'] for b in blocks]
 
     out = head + '<main class="feed feed--page">\n' + '\n'.join(parts) + '\n' + tail
+    if slug == 'designing-minnesota':
+        # 飞行物体放在 main 之外：不进文档流，页高与几何校验都不受影响
+        out = out.replace('</main>', '</main>\n' + FLYING_HTML, 1)
     if not dry:
         path.write_text(out, encoding='utf-8')
     ntext = sum(1 for b in blocks if b['kind'] == 'text')

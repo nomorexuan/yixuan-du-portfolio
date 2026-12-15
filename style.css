@@ -230,3 +230,83 @@ body::before{
   .mcol__col{flex:1 1 100%!important;width:100%!important;margin-left:0!important}
   .row__line>*:first-child{margin-left:0!important}
 }
+
+/* ---------- 原站 eye-roll ----------
+   原站 the-apple 有 4 张图用 Cargo 的 eye-roll 效果：滚动进度驱动，图片从下方
+   40px、透明度 0 逐渐显现（实测：元素顶进入视口底下方 69px 开始显现，
+   再滚 1470px 完全显现）。
+   这里用 clip-path 由上往下揭开 + 整体淡入来还原「眼皮拉开」的观感；
+   刻意不用 transform —— 几何校验量的是 getBoundingClientRect，
+   transform 会把盒子位置挪掉 40px。 */
+.row__line img[data-eye-roll],
+.slideshow__track img[data-eye-roll]{
+  opacity: var(--er, 0);
+  clip-path: inset(calc((1 - var(--er, 0)) * 100%) 0 0 0);
+}
+
+/* ---------- 原站 flying-object ----------
+   designing-minnesota：一张 A4 印刷图从视口左外侧斜飞过屏幕，边飞边自转
+   （spinner 34s 一圈）。原站四条路径轮流使用，间隔 4.5s，单次 2.5s、delay 2s，
+   轨迹按原站实测逐帧拟合。 */
+.flying{
+  position:fixed;
+  top:0;
+  left:var(--nav-w);
+  right:0;
+  height:100vh;
+  z-index:9999;
+  pointer-events:none;
+  overflow:hidden;
+}
+.flying__flier{
+  position:absolute;
+  left:0;
+  top:0;
+  width:25.76vmax;
+  height:25.76vmax;
+  animation-duration:2.5s;
+  animation-timing-function:linear;
+  animation-iteration-count:1;
+  animation-fill-mode:both;
+}
+.flying__flier--1{animation-name:fly1-80;animation-delay:2s}
+.flying__flier--2{animation-name:fly2-80;animation-delay:6.5s}
+.flying__flier--3{animation-name:fly3-80;animation-delay:11s}
+.flying__flier--4{animation-name:fly4-80;animation-delay:15.5s}
+.flying__spin{
+  display:block;
+  width:100%;
+  height:100%;
+  animation:spin 34s linear infinite;
+}
+.flying__spin img{display:block;width:100%;height:100%;object-fit:cover}
+@keyframes spin{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
+@keyframes fly1-80{
+  0%{transform:translate3d(-841px,-265px,0)}
+  10%{transform:translate3d(806px,-327px,0)}
+  100%{transform:translate3d(-274px,1313px,0)}
+}
+@keyframes fly2-80{
+  0%{transform:translate3d(-841px,-265px,0)}
+  10%{transform:translate3d(1148px,-86px,0)}
+  100%{transform:translate3d(-1032px,904px,0)}
+}
+@keyframes fly3-80{
+  0%{transform:translate3d(-841px,-265px,0)}
+  10%{transform:translate3d(-814px,1183px,0)}
+  100%{transform:translate3d(676px,-457px,0)}
+}
+@keyframes fly4-80{
+  0%{transform:translate3d(-841px,-265px,0)}
+  10%{transform:translate3d(-787px,687px,0)}
+  100%{transform:translate3d(1403px,237px,0)}
+}
+
+
+/* 窄屏下左栏变成整幅（--nav-w:100vw），飞行层要跟着铺满，否则整段飞出视口 */
+@media (max-width:899px){
+  .flying{left:0}
+}

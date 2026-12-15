@@ -66,3 +66,26 @@ document.querySelectorAll('[data-slideshow]').forEach(function (box) {
     if (e.key === 'Escape') box.classList.remove('is-open');
   });
 })();
+
+// eye-roll —— 原站 Cargo 的「眼睛睁开」效果：滚动到位时图片由上往下逐渐显现。
+// 参数来自原站实测：元素顶在视口底下方 69px 时开始显现，再滚 1470px 完全显现。
+(function eyeRoll(){
+  var els = document.querySelectorAll('[data-eye-roll]');
+  if (!els.length) return;
+  var START = 69;
+  var SPAN = 1470;
+  function update(){
+    var vh = window.innerHeight;
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      var t = (vh - r.top - START) / SPAN;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      els[i].style.setProperty('--er', t.toFixed(3));
+    }
+  }
+  update();
+  window.addEventListener('scroll', update, {passive: true});
+  window.addEventListener('resize', update);
+  window.addEventListener('load', update);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+})();
