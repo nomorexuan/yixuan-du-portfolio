@@ -8,11 +8,20 @@ PORT = int(sys.argv[1]) if len(sys.argv)>1 else 4174
 BASE = sys.argv[2] if len(sys.argv)>2 else None   # 可选：直接校验线上地址
 
 MEASURE = """() => {
+  // 入场显现 / eye-roll 旋转都是 transform，会挪动 getBoundingClientRect；
+  // 原站量的是「静止状态」的 media-item 盒，这里先把动画归零再量。
+  const st = document.createElement('style');
+  st.textContent = '.mv{transition:none!important}';
+  document.head.appendChild(st);
   const out = [];
   document.querySelectorAll('main.feed--page img, main.feed--page video').forEach(el => {
-    // eye-roll 的动画加在外层壳上，量壳（对应原站的 media-item 盒）才不会被内部位移带偏
-    const box = el.closest('.er') || el;
-    const r = box.getBoundingClientRect();
+    el.style.setProperty('--mv', '1');
+    el.style.setProperty('--er-rot', '0deg');
+    // 图注块也跟着媒体滑入，一并归零
+    document.querySelectorAll('main.feed--page .blk[data-cap]').forEach(el => {
+      el.style.setProperty('--mv', '1');
+    });
+    const r = el.getBoundingClientRect();
     out.push({src: el.getAttribute('src'), x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height});
   });
   return {items: out, scrollH: document.documentElement.scrollHeight};
@@ -70,7 +79,7 @@ def main():
                                    '目标 %.0fx%.0f@%.0f,%.0f 实测 %.0fx%.0f@%.0f,%.0f'%(g['w'],g['h'],g['x'],g['y'],t['w'],t['h'],t['x'],t['y'])))
             extra=[f for f in rmap if f not in tmap]
             print('== %-28s 原站块=%d 目标媒体=%d 复刻媒体=%d  校验 %d  不符 %d  多余 %d  页高 %d/%d' % (
-                slug, len(sp['blocks']), len(tgt), len(rep), checked, len(bad), len(extra), H, sp['scrollH']))
+                slug, len(sp['blocks']), len(tgt), len(rep), checked, len(bad), len(extra), d['scrollH'], sp['scrollH']))
             for x in bad[:6]: print('     !', x[0][-26:], x[1], '|', x[2] if len(x)>2 else '')
             for f in extra[:6]: print('     + 多余', f)
             total_bad += len(bad)+len(extra)

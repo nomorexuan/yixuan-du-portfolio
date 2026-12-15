@@ -231,28 +231,31 @@ body::before{
   .row__line>*:first-child{margin-left:0!important}
 }
 
-/* ---------- 原站 eye-roll ----------
-   原站 the-apple 有 4 张图用 Cargo 的 eye-roll 效果。Cargo 前端源码
-   （build.cargo.site/frontend/22eabf/index.js）里 eye-roll = 「指针跟随旋转」：
+/* ---------- 原站 media-item 的通用行为：入场显现 + eye-roll 指针跟随 ----------
+   原站 Cargo 的 media-item 都有一层「入场显现」：元素顶进入视口底下方 40px 时，
+   内部 figure 由下方 40px 滑入并淡入（时间驱动，约 840ms，
+   缓动 cubic-bezier(.4,.1,.4,.9)，对原站实测曲线拟合 RMSE 0.0077）。
+   原站所有 media-item 都有，不只 eye-roll 那些。原站不裁剪，滑出来的图会露在
+   盒外，这里也不裁剪。
+   eye-roll（the-apple 的 4 张手指图）额外是指针跟随旋转（Cargo 源码实测）：
      角度 = atan2(指针Y - 元素中心Y, 指针X - 元素中心X) * 180/π + 90
-     写进 --rotate-transform，由 media-item 整盒绕中心旋转（不是图片自己转）。
-   实测原站逐点吻合：指针在正右方 90°、正下方 180°、正左方 -90°；
-   指针 (200,200)、元素中心 (804,108) → 261.4°。
-   另：原站 media-item 另有通用「入场显现」——元素顶进入视口底下方 40px 时，
-   内部 figure 由下方 40px 滑入并淡入（约 1s 缓动）；原站不裁剪，这里也不裁剪。
-   旋转用独立 transform 属性 rotate、显现用 translate：两者互不干扰（显现有缓动，
-   旋转必须即时跟手），且外壳 .er 不带 transform，几何校验量的盒子保持稳定。 */
-.er{display:block;position:relative}
-.er>img{
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center;
-  translate:0 calc((1 - var(--er, 0)) * 40px);
-  rotate:var(--er-rot, 0deg);
-  opacity:var(--er, 0);
+     写在 --rotate-transform 上，由整盒绕中心旋转（不是图片自己转）。
+   实现要点：
+   - 外壳 .mv 不带任何 transform（几何校验量的就是它，必须稳定）；
+   - 显现用独立 transform 属性 translate + opacity（可缓动）；
+   - 旋转用独立 transform 属性 rotate（跟手，不能有缓动）；两者互不干扰。 */
+.mv{
+  translate:0 calc((1 - var(--mv, 0)) * 40px);
+  opacity:var(--mv, 0);
   transition:translate 840ms cubic-bezier(.4, .1, .4, .9),opacity 840ms cubic-bezier(.4, .1, .4, .9);
-  will-change:translate,rotate,opacity;
+  will-change:translate,opacity;
+}
+.mv.er{rotate:var(--er-rot, 0deg);will-change:rotate}
+/* 原站图注在 media-item 内部（figcaption slot="caption"）：随媒体一起滑入，
+   但不参与淡入（原站 opacity 挂 sizing-frame 上，图注不淡入）。 */
+.blk[data-cap]>p{
+  translate:0 calc((1 - var(--mv, 0)) * 40px);
+  transition:translate 840ms cubic-bezier(.4, .1, .4, .9);
 }
 
 

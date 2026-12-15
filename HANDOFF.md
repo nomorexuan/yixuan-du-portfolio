@@ -338,9 +338,34 @@ SO = t => {                          // window 的 pointermove 处理器
 复刻版用 CSS transition 实现：`--er` 由 0 切到 1，
 `transition: translate 840ms cubic-bezier(.4,.1,.4,.9), opacity 840ms …`。
 
-**已知差距**：原站这个显现对**所有** media-item 都生效，复刻版目前只给了这 4 张 eye-roll 图
+**（下面这条已过时：显现已推广到全站所有媒体，见下一节。）**
 （其余图是静态的）。是否全站补上等用户定夺 —— 属于全站视觉改动。
 
+#### 入场显现：已推广到全站所有媒体（2026-12-15 追加）
+
+上一版只给 the-apple 那 4 张 eye-roll 图做了显现；实测原站发现这个显现是
+Cargo **media-item 的通用行为**（普通 media-item 与 eye-roll 项数值完全相同），
+所以复刻版给全部媒体都补上了。
+
+**实现要点**：
+
+- 显现的位移/淡入**直接加在媒体元素上**（`.mv`），不套壳。
+  套壳会破坏 flex item 的 `min-width:auto`：轮播（gallery-slideshow）里那排图
+  原本靠「不能收缩到固有宽度以下」才排成原站那样（ideal-museum 的 6 张图各 864px），
+  套壳后会被压缩成一排 144px 小图 —— 几何校验直接报 40 处不符。
+- 旋转用独立 transform 属性 `rotate`（跟手、不能有缓动），
+  显现用 `translate` + `opacity`（840ms 缓动），两者互不干扰。
+- 触发判定用**布局位置**（rect.top 减去当前 translate），否则会晚 40px 才触发。
+- 图注：原站的说明文字在 media-item 内部（`figcaption slot="caption"`，
+  the-apple 1 处、mapping 2 处、it-is 1 处），随媒体一起滑入，但**本身不淡入**
+  （原站 opacity 挂 sizing-frame 上）。复刻版用 `data-cap` 把媒体与图注块关联，
+  触发时一起动。图注反查规则：规格里媒体的盒高已扣掉图注段，
+  所以图注的 y 正好 = 媒体底 + CAPTION_GAP（7.8px）。
+- 几何校验比较的是**稳定态**：测量前先把 `--mv` 置 1、`--er-rot` 置 0，
+  否则显现中的位移会污染坐标。页高同理（原站量的是稳定态）。
+
+**已知差异**：原站未显现的媒体会在页面底部多撑出 40px（figure 滑出外框），
+复刻版也一样 —— 页面加载瞬间的滚动高度比稳定态多 40px，显现完就恢复。
 #### 踩过的坑
 
 - 别用「滚动进度」解释显现：之前按 10px 步进采样拟合出「43px 起、63px 走完」，

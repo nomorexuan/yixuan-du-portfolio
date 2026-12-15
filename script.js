@@ -67,37 +67,39 @@ document.querySelectorAll('[data-slideshow]').forEach(function (box) {
   });
 })();
 
-// eye-roll —— 原站 Cargo 的 eye-roll 效果，两个部分：
-//   ① 指针跟随旋转。Cargo 前端源码（build.cargo.site/frontend/22eabf/index.js）
-//      在 window 上监听 pointermove，对每个 eye-roll 元素按自己的中心算角度：
-//        angle = atan2(指针Y - 中心Y, 指针X - 中心X) * 180/π + 90
-//      写进 --rotate-transform，由整盒绕中心旋转（不是图片自己转）。
-//      实测原站逐点吻合：正右方 90°、正下方 180°、正左方 -90°。
-//   ② 入场显现：元素顶进入视口底下方 40px 时触发，内部图由下方 40px 滑入并淡入
-//      （原站 media-item 的通用行为，约 1s 缓动，只触发一次）。
-(function eyeRoll(){
-  var els = document.querySelectorAll('.er');
+// 原站 Cargo media-item 的通用「入场显现」：元素顶进入视口底下方 40px 时触发，
+// 媒体由下方 40px 滑入并淡入（时间驱动，约 840ms，缓动 cubic-bezier(.4,.1,.4,.9)，
+// 对原站实测曲线拟合）。原站所有 media-item 都有，复刻版给全部媒体加了 .mv。
+// 原站的图注在 media-item 内部，随媒体一起滑入（但图注本身不淡入 ——
+// 原站 opacity 挂 sizing-frame 上），复刻版用 data-cap 把媒体和图注块关联起来。
+(function mediaReveal(){
+  var els = document.querySelectorAll('.mv');
   if (!els.length) return;
 
-  // ① 指针跟随旋转。量外壳 .er 的盒子：内部 img 带着 transform，
-  //    用它自己的 rect 会把位移算进角度里。
-  function roll(e){
-    for (var i = 0; i < els.length; i++) {
-      var r = els[i].getBoundingClientRect();
-      var a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90;
-      els[i].style.setProperty('--er-rot', a.toFixed(2) + 'deg');
-    }
+  // 显现时媒体被 translate 下来，getBoundingClientRect 会跟着挪；
+  // 判断位置要用「布局位置」，否则会晚 40px 才触发。
+  function shiftOf(el){
+    var t = getComputedStyle(el).translate;
+    if (!t || t === 'none') return 0;
+    var v = parseFloat(t.split(' ')[t.split(' ').length - 1]);
+    return isNaN(v) ? 0 : v;
   }
 
-  // ② 入场显现
   var shown = [];
   function update(){
     var vh = window.innerHeight;
     for (var i = 0; i < els.length; i++) {
       if (shown[i]) continue;
-      if (els[i].getBoundingClientRect().top <= vh - 40) {
+      var el = els[i];
+      var r = el.getBoundingClientRect();
+      if (r.top - shiftOf(el) <= vh - 40) {
         shown[i] = true;
-        els[i].style.setProperty('--er', '1');
+        el.style.setProperty('--mv', '1');
+        var key = el.getAttribute('data-cap');
+        if (key) {
+          var caps = document.querySelectorAll('.blk[data-cap=\"' + key + '\"]');
+          for (var k = 0; k < caps.length; k++) caps[k].style.setProperty('--mv', '1');
+        }
       }
     }
   }
@@ -106,6 +108,36 @@ document.querySelectorAll('[data-slideshow]').forEach(function (box) {
   window.addEventListener('scroll', update, {passive: true});
   window.addEventListener('resize', update);
   window.addEventListener('load', update);
-  window.addEventListener('pointermove', roll, {passive: true});
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+})();
+
+// eye-roll —— 原站 Cargo 的 eye-roll 效果：指针跟随旋转。
+// Cargo 前端源码（build.cargo.site/frontend/22eabf/index.js）在 window 上监听
+// pointermove，对每个 eye-roll 元素按自己的中心算角度：
+//   angle = atan2(指针Y - 中心Y, 指针X - 中心X) * 180/π + 90
+// 写进 --rotate-transform，由整盒绕中心旋转（不是图片自己转）。
+// 实测原站逐点吻合：正右方 90°、正下方 180°、正左方 -90°。
+(function eyeRoll(){
+  var els = document.querySelectorAll('.er');
+  if (!els.length) return;
+
+  // 中心用「布局位置」：显现的 translate 会把 rect 挪掉，原站旋转的是不动的那层。
+  function shiftOf(el){
+    var t = getComputedStyle(el).translate;
+    if (!t || t === 'none') return 0;
+    var v = parseFloat(t.split(' ')[t.split(' ').length - 1]);
+    return isNaN(v) ? 0 : v;
+  }
+
+  function roll(e){
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var r = el.getBoundingClientRect();
+      var cx = r.left + r.width / 2;
+      var cy = r.top + r.height / 2 - shiftOf(el);
+      var a = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI + 90;
+      el.style.setProperty('--er-rot', a.toFixed(2) + 'deg');
+    }
+  }
+  window.addEventListener('pointermove', roll, {passive: true});
 })();

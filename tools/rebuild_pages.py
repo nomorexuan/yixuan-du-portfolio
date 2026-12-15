@@ -231,11 +231,12 @@ def pct(v, base=CONTENT_W):
 
 
 def media_style(m, base=CONTENT_W):
+    """媒体盒尺寸（对应原站 media-item 的外框）。"""
     return ('width:%.4f%%;height:auto;aspect-ratio:%d/%d;'
             'object-fit:cover;object-position:center' % (pct(m['w'], base), round(m['w']), round(m['h'])))
 
 
-# 原站用 eye-roll 效果的媒体：滚动到位时图片才逐渐"睁开"
+# 原站用 eye-roll 效果的媒体：指针靠近时图片跟着转
 EYE_ROLL_FILES = {
     'assets/apple/03.png', 'assets/apple/06.png',
     'assets/apple/08.png', 'assets/apple/10.png',
@@ -244,16 +245,17 @@ EYE_ROLL_FILES = {
 def media_tag(m, extra='', lazy=True, base=CONTENT_W):
     f = m.get('file') or ''
     style = media_style(m, base) + extra
+    # 显现（由下方 40px 滑入 + 淡入）直接加在媒体元素上 —— 原站是 media-item 外框不动、
+    # 里面的 figure 滑入，复刻版没有外框，媒体元素本身就是那个会动的东西。
+    # 注意不能给媒体套一层壳：壳会破坏 flex item 的 min-width:auto（轮播里的图
+    # 不能收缩到固有宽度以下，套壳后会缩成一排小图，行宽对不上原站）。
+    cls = 'mv er' if f in EYE_ROLL_FILES else 'mv'
+    cap = ' data-cap="%s"' % f if m.get('mv_cap') else ''
     if f.lower().endswith(('.mp4', '.mov', '.webm')):
-        return ('<video style="%s" src="%s" autoplay muted loop playsinline '
-                'controls preload="metadata"></video>' % (style, f))
-    if f in EYE_ROLL_FILES:
-        # 原站 eye-roll：动画发生在外层壳（figure）上，壳才是对应原站 media-item 的那个盒
-        return ('<span class="er" style="%s"><img style="width:100%%;height:100%%;'
-                'object-fit:cover;object-position:center" src="%s" alt="" loading="%s" '
-                'decoding="async"></span>' % (style, f, 'lazy' if lazy else 'eager'))
-    return ('<img style="%s" src="%s" alt="" loading="%s" decoding="async">'
-            % (style, f, 'lazy' if lazy else 'eager'))
+        return ('<video class="%s"%s style="%s" src="%s" autoplay muted loop playsinline '
+                'controls preload="metadata"></video>' % (cls, cap, style, f))
+    return ('<img class="%s"%s style="%s" src="%s" alt="" loading="%s" decoding="async">'
+            % (cls, cap, style, f, 'lazy' if lazy else 'eager'))
 
 
 def rows_of(members):
@@ -594,26 +596,32 @@ def unit_html(u):
 
 
 def fix_captions(slug, sp, cands):
+    """把「原站 media-item 内部的图注」和对应媒体关联起来。
+
+    原站的说明文字放在 media-item 内部（figcaption slot=caption 或普通 p），
+    所以 media-item 的实测盒高把图注也算进去了 —— 规格里媒体的盒高已经扣掉这段，
+    于是图注的 y 正好落在「媒体底 + CAPTION_GAP」。按这个关系反查即可。
+    图注随媒体一起滑入（但本身不淡入：原站 opacity 挂 sizing-frame 上），
+    用 data-cap 把两边关联起来，JS 触发时一起动。
+    """
     for b in sp['blocks']:
         ms = [b] if b['kind'] == 'solo' else b['members']
         for m in ms:
             if not m.get('w') or not m.get('y'):
                 continue
-            top = m['y']
-            bottom = top + m['h']
+            want = m['y'] + m['h'] + CAPTION_GAP
             for e in cands:
-                if top < e['y'] < bottom - 1:
-                    # 只认真正的说明文字：正文较长，或元素本身就是 caption/figcaption
-                    txt = (e.get('full_txt') or e.get('txt') or '')
-                    cls = (e.get('cls') or '').lower()
-                    if len(txt) < 25 and 'caption' not in cls and e.get('tag') != 'figcaption':
-                        continue
-                    nh = e['y'] - top - CAPTION_GAP
-                    if nh > 20 and nh > m['h'] * 0.5:
-                        print('   · caption 修正 %s %s h %.1f -> %.1f' % (
-                            slug, m['file'].split('/')[-1], m['h'], nh))
-                        m['h'] = round(nh, 1)
-                    break
+                if abs(e['y'] - want) > 1.0:
+                    continue
+                # 只认真正的说明文字：正文较长，或元素本身就是 caption/figcaption
+                txt = (e.get('full_txt') or e.get('txt') or '')
+                cls = (e.get('cls') or '').lower()
+                if len(txt) < 25 and 'caption' not in cls and e.get('tag') != 'figcaption':
+                    continue
+                m['mv_cap'] = True
+                e['mv_cap'] = m['file']
+                print('   · caption 关联 %s %s' % (slug, m['file'].split('/')[-1]))
+                break
 
 
 def merge_punct_paragraphs(el):
@@ -696,9 +704,12 @@ def rebuild(slug, sp, els_by_url, dry=False):
             h = tb['bottom'] - tb['y']
             if h > 0:
                 style = (style + ';' if style else '') + 'min-height:%.1fpx' % h
+        # 原站图注（在 media-item 内部）随媒体一起滑入：用 data-cap 把两者关联起来
+        owner = tb.get('owner')
+        capattr = (' data-cap="%s"' % owner['mv_cap']) if owner and owner.get('mv_cap') else ''
         blocks.append({'kind': 'text', 'y': y if y is not None else 0.0,
-                       'html': '<div class="%s" style="%s" data-y="%s">%s</div>' % (
-                           ' '.join(el.get('class') or []) or 'blk', style,
+                       'html': '<div class="%s"%s style="%s" data-y="%s">%s</div>' % (
+                           ' '.join(el.get('class') or []) or 'blk', capattr, style,
                            ('%.1f' % y) if y is not None else '0',
                            ''.join(str(p) for p in el.find_all('p')))})
 
