@@ -269,27 +269,96 @@ python3 tools/verify_text.py 4174
 （原站素材 `H1696678… / G1696678… / J1696678… / H1696678…`，
 与复刻版同名素材**像素完全一致**，平均像素差 0.00）。
 
-机制（实测得出）：每个媒体内部有 `--scroll-progress` 变量随滚动变化，
-驱动两件事——`figure` 下移 40px、`sizing-frame` 透明度 0→1。
-合起来就是：**滚动到位时图片从下方 40px、透明度 0 逐渐"睁开"**。
+#### 机制：eye-roll = **指针跟随旋转**（上一版理解错了，本节已更正）
 
-精确映射（10px 步进滚动采样 + 线性拟合，取四张图的中位）：
-**元素顶进入视口底下方 43px 时开始显现，再滚 63px 完全显现**。
-实测对照（the-apple 第一张图）：scrollY=250 原站 0.0152 / 复刻 0.005；
-scrollY=280 原站 0.5534 / 复刻 0.481；scrollY=310 原站 0.9718 / 复刻 0.958。
+直接读 Cargo 前端 bundle 拿实现，**这是最快的路子，别再靠猜**：
 
-**实现**：外层加一个 `.er` 壳（`overflow:hidden` + `aspect-ratio`），
-内部 img 做 `translateY((1 - var(--er)) * 40px)` + `opacity:var(--er)`，
-和原站一样是「图从下方 40px、透明度 0 逐渐睁开」。
-几何校验量的是 **壳**（`.er`）而不是 img —— 原站对应的也是外层 media-item 盒，
-壳上没挂 transform，位置不会被内部位移带偏。
+- bundle 地址在原站 HTML 里：`https://build.cargo.site/frontend/<hash>/index.js`
+  （本项目当时是 `22eabf`，在 orig-*.html 里搜 build.cargo.site 就能取到）。
+- 在 index.js 里搜 `eye-roll` → 命中 `usesKeys={…,"eye-roll":_O,…}`，
+  `_O` 就是实现类，核心逻辑：
 
-**踩过的坑**：
-- 进度要用**外壳**的 rect 算。用内部 img 的 rect 会把 transform 位移算进进度里，
-  形成反馈循环，显现时机会整体偏 40px。
-- 变量设在壳上（`.er`），由 CSS 自定义属性继承给 img；反过来设在 img 上，
-  壳量不到、img 自己又被位移，两头不讨好。
+```js
+np = new Map;                       // baseNode -> 组件实例
+SO = t => {                          // window 的 pointermove 处理器
+  np.forEach((o, s) => {
+    o.locateEyeball();               // 120ms 防抖地更新 rect
+    let {rect: l} = o.state;
+    if (o.props['roll-independently'] === true) {   // 默认值就是 true
+      let c = Math.atan2(t.clientY - (l.top + l.height*.5),
+                          t.clientX - (l.left  + l.width*.5)) * (180/Math.PI) + 90;
+      o.setState({eyeRotation: c});
+    }
+    // roll-independently=false 时才改用所有元素的平均中心
+  });
+};
+// 渲染时写进 CSS 变量：--rotate-transform: rotate(<eyeRotation>deg)
+// host 的 transform: var(--base-translate) var(--rotate-transform)
+// transform-origin: center center
+```
 
+即：**每个元素独立按自己的中心算**「指向指针」的角度，公式 =
+`atan2(指针Y - 中心Y, 指针X - 中心X) * 180/π + 90`（+90 是因为素材默认朝上）。
+
+实测逐点吻合（`tools/cargo_probe_eyefollow.py`）：
+
+| 指针 | 原站 rotate | 公式值 |
+|------|------------|--------|
+| 元素正右方 | 90.0 | 90.0 |
+| 元素正下方 | 180.0 | 180.0 |
+| 元素正左方 | -90.0 | -90.0 |
+| 元素中心 | 90.0 | 90.0 |
+| (200,200)，元素中心 (804,108) | 261.4 | 261.4 |
+
+**旋转发生在 media-item 整盒（host）上，不是图片自己转**；
+原站那 4 张图没有 figcaption，盒 = 图，所以复刻版把 `rotate` 挂内部 img 上等价。
+
+#### 复刻实现
+
+- `.er` 外壳不带 transform（几何校验量的就是它，必须稳定），
+  内部 img 用**独立 transform 属性**：`rotate: var(--er-rot, 0deg)` 跟手即时旋转，
+  `translate: 0 calc((1 - var(--er,0)) * 40px)` 管显现。
+  拆成两个属性是因为显现有缓动、旋转不能有缓动（否则手指会拖影）。
+- `script.js` 的 `eyeRoll()` 监听 `window` 的 `pointermove`，按上面的公式写 `--er-rot`。
+- 原来外壳的 `overflow:hidden` 去掉了：原站不裁剪，旋转后图角本来就该露在盒外。
+
+#### 入场显现（是 Cargo media-item 的通用行为，不是 eye-roll 的一部分）
+
+上一版把「滚动显现」当成 eye-roll 的效果，**其实是 media-item 的通用入场动画**：
+实测原站普通 media-item（无 eye-roll）与 eye-roll 项的
+`figure` 位移 / `sizing-frame` 透明度**完全同值**。
+
+而且它是**时间驱动**、不是滚动进度驱动（原地不动等 2.6s，进度自己走完）：
+
+- 触发：元素顶进入视口底下方约 40px（实测 37.27px 未触发、41.27px 已触发）
+- 时长 ≈ 840ms，缓动 ≈ `cubic-bezier(.4, .1, .4, .9)`
+  （对实测曲线做网格拟合，RMSE 0.0077）
+- 表现：内部 figure 由下方 40px 滑入 + 淡入（opacity 0→1）
+
+复刻版用 CSS transition 实现：`--er` 由 0 切到 1，
+`transition: translate 840ms cubic-bezier(.4,.1,.4,.9), opacity 840ms …`。
+
+**已知差距**：原站这个显现对**所有** media-item 都生效，复刻版目前只给了这 4 张 eye-roll 图
+（其余图是静态的）。是否全站补上等用户定夺 —— 属于全站视觉改动。
+
+#### 踩过的坑
+
+- 别用「滚动进度」解释显现：之前按 10px 步进采样拟合出「43px 起、63px 走完」，
+  其实是采样间隔（120ms）刚好接近动画时长，采样点跟着动画时间走，才拟合成位置相关。
+  **采样间隔必须远小于动画时长**，否则会把时间动画误判成滚动映射。
+- 指针移到视口外（如 y = -128）时浏览器不派发 pointermove，
+  角度会停在上一帧 —— 原站同样如此，不是复刻版的 bug。
+- 页面加载时浏览器可能补发一次 (0,0) 的 pointermove，
+  于是元素一加载就指向左上角；真实浏览器里就是用户光标位置，原站同理。
+- `getBoundingClientRect()` 量的是**变换后**的盒子：外壳一旦自己带 rotate，
+  显现进度就会被旋转后的 AABB 带偏 → 所以旋转放内部 img、外壳保持干净。
+
+#### 排查工具
+
+- `tools/cargo_probe_eyefollow.py`：原站指针跟随旋转逐点对照（角度公式验证）
+- `tools/cargo_probe_eyesroll.py`：原站滚动位置 × figure/sizing-frame 状态
+- `tools/cargo_probe_reveal3.py`：原站显现动画的时间曲线（70ms 步进）
+- `tools/probe_local_eye.py` / `probe_local_reveal.py`：复刻版本地对照
 ### 2. flying-object（designing-minnesota）—— 已按用户要求移除
 
 原站该页确实有一个 `position:fixed; z-index:9999` 的飞行层，一张 A4 印刷图

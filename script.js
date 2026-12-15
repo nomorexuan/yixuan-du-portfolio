@@ -67,26 +67,45 @@ document.querySelectorAll('[data-slideshow]').forEach(function (box) {
   });
 })();
 
-// eye-roll —— 原站 Cargo 的「眼睛睁开」效果：滚动到位时图片由上往下逐渐显现。
-// 参数来自原站实测：元素顶在视口底下方 69px 时开始显现，再滚 1470px 完全显现。
+// eye-roll —— 原站 Cargo 的 eye-roll 效果，两个部分：
+//   ① 指针跟随旋转。Cargo 前端源码（build.cargo.site/frontend/22eabf/index.js）
+//      在 window 上监听 pointermove，对每个 eye-roll 元素按自己的中心算角度：
+//        angle = atan2(指针Y - 中心Y, 指针X - 中心X) * 180/π + 90
+//      写进 --rotate-transform，由整盒绕中心旋转（不是图片自己转）。
+//      实测原站逐点吻合：正右方 90°、正下方 180°、正左方 -90°。
+//   ② 入场显现：元素顶进入视口底下方 40px 时触发，内部图由下方 40px 滑入并淡入
+//      （原站 media-item 的通用行为，约 1s 缓动，只触发一次）。
 (function eyeRoll(){
-  // 量外壳 .er 的位置：内部 img 带着 transform，用它自己的 rect 会把位移算进进度里
   var els = document.querySelectorAll('.er');
   if (!els.length) return;
-  var START = 43;
-  var SPAN = 63;
+
+  // ① 指针跟随旋转。量外壳 .er 的盒子：内部 img 带着 transform，
+  //    用它自己的 rect 会把位移算进角度里。
+  function roll(e){
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      var a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90;
+      els[i].style.setProperty('--er-rot', a.toFixed(2) + 'deg');
+    }
+  }
+
+  // ② 入场显现
+  var shown = [];
   function update(){
     var vh = window.innerHeight;
     for (var i = 0; i < els.length; i++) {
-      var r = els[i].getBoundingClientRect();
-      var t = (vh - r.top - START) / SPAN;
-      if (t < 0) t = 0; else if (t > 1) t = 1;
-      els[i].style.setProperty('--er', t.toFixed(3));
+      if (shown[i]) continue;
+      if (els[i].getBoundingClientRect().top <= vh - 40) {
+        shown[i] = true;
+        els[i].style.setProperty('--er', '1');
+      }
     }
   }
+
   update();
   window.addEventListener('scroll', update, {passive: true});
   window.addEventListener('resize', update);
   window.addEventListener('load', update);
+  window.addEventListener('pointermove', roll, {passive: true});
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
 })();
