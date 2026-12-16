@@ -20,7 +20,7 @@ CARDS = [
     ("it-is-but-it-shouldnt-be", "It is but it shouldn\u2019t be", "../assets/itis/01.jpg", "4", "BOOK DESIGN", "cover"),
     ("beatles-book", "Beatles Book",         "../assets/beatles/01.jpg","5", "BOOK DESIGN",   "cover"),
     ("ideal-museum", "The Ideal Museum",     "../assets/1.jpg",         "1", "POSTER",        "cover"),
-    ("ideal-museum-book", "The Ideal Museum\nBook", "../assets/idealbook/cover.jpg", "6", "BOOK DESIGN", "cover"),
+    ("ideal-museum-reader", "The Ideal Museum-\nReader", "../assets/idealreader/reader1-01.jpg", "6", "BOOK DESIGN", "cover"),
     ("spongelike-museum", "Spongelike Museum", "../assets/2.jpg",         "2", "POSTER",        "cover"),
     ("practice-with-blender", "Practice with Blender", "../assets/blender/01.jpg", "1", "3D / MOTION", "cover"),
 ]
