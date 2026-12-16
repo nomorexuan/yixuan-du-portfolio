@@ -257,5 +257,11 @@ body::before{
   translate:0 calc((1 - var(--mv, 0)) * 40px);
   transition:translate 840ms cubic-bezier(.4, .1, .4, .9);
 }
+/* 文字永远压在媒体之上。
+   显现动画时媒体从下方 40px 滑入，会正好扫过紧跟其下的正文行（原站图底到
+   图注只有 5.8px 间距，一滑就压上）；且 opacity<1 会让媒体生成层叠上下文，
+   直接盖住文字——原站的 media-item 里 figure 是 z-index:2，同样盖在文字上。
+   这里把正文块抬到媒体之上：静止画面一个像素都不变，只是滑动过程中文字始终可读。 */
+.feed--page .blk:not(.blk--gal){position:relative;z-index:3}
 
 
