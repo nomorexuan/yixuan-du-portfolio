@@ -156,6 +156,13 @@ def align(blocks, reps):
     return pairs
 
 
+# 有意偏离原站的排版改动：这些文本块允许整体下移/上移（值为偏移量 px）。
+# 例：ideal-museum 的 ② Screen Prints 段改了排版，下方 caption 随之整体下移。
+Y_EXCEPTIONS = {
+    'ideal-museum': [('The most “non-architecture”', 789.1)],
+}
+
+
 def main():
     els_by_url = load_els()
     bad = 0
@@ -195,11 +202,18 @@ def main():
             if pairs is None:
                 issues.append(('无法对齐', '原站块 %d / 复刻块 %d' % (len(blocks), len(reps)), 0, 0))
             else:
+                excused = 0
                 for (k, j, seg), r in zip(pairs, reps):
-                    dy = abs(seg['y'] - r['y'])
+                    exp = seg['y']
+                    for pref, delta in Y_EXCEPTIONS.get(slug, []):
+                        if (r['txt'] or '').lstrip().startswith(pref):
+                            exp += delta
+                            excused += 1
+                            break
+                    dy = abs(exp - r['y'])
                     if dy > TOL:
-                        issues.append(('dy=%.1f' % dy, r['txt'][:44], r['y'], seg['y']))
-            print('== %-28s 文本块 %d  原站块 %d  不符 %d' % (slug, len(reps), len(blocks), len(issues)))
+                        issues.append(('dy=%.1f' % dy, r['txt'][:44], r['y'], exp))
+            print('== %-28s 文本块 %d  原站块 %d  不符 %d  有意改动 %d' % (slug, len(reps), len(blocks), len(issues), excused))
             for it in issues[:6]:
                 print('     !', it)
             bad += len(issues)

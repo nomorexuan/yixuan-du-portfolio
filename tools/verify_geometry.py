@@ -7,6 +7,12 @@ spec = json.loads((S/'page_spec.json').read_text())
 PORT = int(sys.argv[1]) if len(sys.argv)>1 else 4174
 BASE = sys.argv[2] if len(sys.argv)>2 else None   # 可选：直接校验线上地址
 
+# 有意偏离原站的媒体：用户明确要求改过排版，位置与原站不同，只报告不计为问题。
+# 例：ideal-museum 的 ② Screen Prints 段，两张横版图（27/26）按要求改成上下排成一列。
+MEDIA_EXCEPTIONS = {
+    'ideal-museum': {'22.jpg', '23.jpg', '24.jpg', '25.jpg', '26.jpg', '27.jpg'},
+}
+
 MEASURE = """() => {
   // 入场显现 / eye-roll 旋转都是 transform，会挪动 getBoundingClientRect；
   // 原站量的是「静止状态」的 media-item 盒，这里先把动画归零再量。
@@ -64,7 +70,8 @@ def main():
             rmap={}
             for r in rep:
                 rmap.setdefault(r['src'],[]).append(r)
-            bad=[]; checked=0
+            bad=[]; checked=0; excused=0
+            allowed = MEDIA_EXCEPTIONS.get(slug, set())
             for f, tl in tmap.items():
                 rl = rmap.get(f)
                 if not rl:
@@ -75,11 +82,15 @@ def main():
                     g=tl[i]; checked+=1
                     dv=[abs(t['x']-g['x']),abs(t['y']-g['y']),abs(t['w']-g['w']),abs(t['h']-g['h'])]
                     if max(dv)>TOL:
+                        if f in allowed or f.split('/')[-1] in allowed:
+                            excused += 1
+                            print('     ~ 有意改动', f, 'dx=%.1f dy=%.1f dw=%.1f dh=%.1f'%(dv[0],dv[1],dv[2],dv[3]))
+                            continue
                         bad.append((f,'dx=%.1f dy=%.1f dw=%.1f dh=%.1f'%(dv[0],dv[1],dv[2],dv[3]),
                                    '目标 %.0fx%.0f@%.0f,%.0f 实测 %.0fx%.0f@%.0f,%.0f'%(g['w'],g['h'],g['x'],g['y'],t['w'],t['h'],t['x'],t['y'])))
             extra=[f for f in rmap if f not in tmap]
-            print('== %-28s 原站块=%d 目标媒体=%d 复刻媒体=%d  校验 %d  不符 %d  多余 %d  页高 %d/%d' % (
-                slug, len(sp['blocks']), len(tgt), len(rep), checked, len(bad), len(extra), d['scrollH'], sp['scrollH']))
+            print('== %-28s 原站块=%d 目标媒体=%d 复刻媒体=%d  校验 %d  不符 %d  多余 %d  有意改动 %d  页高 %d/%d' % (
+                slug, len(sp['blocks']), len(tgt), len(rep), checked, len(bad), len(extra), excused, d['scrollH'], sp['scrollH']))
             for x in bad[:6]: print('     !', x[0][-26:], x[1], '|', x[2] if len(x)>2 else '')
             for f in extra[:6]: print('     + 多余', f)
             total_bad += len(bad)+len(extra)

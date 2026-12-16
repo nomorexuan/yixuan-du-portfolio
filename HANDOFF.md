@@ -458,6 +458,23 @@ mapping-the-world / it-is-but-it-shouldnt-be / spongelike-museum / designing-min
 效果：1130 宽下该段与原站的偏差从 -201px 缩到 **-17px**，整页 4560 vs 原站 4614。
 文本块的 min-height 同时从 px 改成 em（`tools/em_minheight.py`），让它随字号缩放。
 
+### 5. 改动三：② Screen Prints 排版（按用户要求）
+
+两张横版图 27/26 从「左右各一列」改成「上下排成一列」，竖版 25/24 保持两列。
+给了四个方案：A 接左列 / B 接右列 / C 居中单独一列 / D 竖排并占满整栏；
+**当前落地的是 D**。D 方案下 27/26 各占满 864px 整栏，
+段高从 1308.9 变成 2097.8px，下方 caption 随之下移 789.1px。
+
+**这是有意偏离原站**，所以给两个校验器加了白名单（只报告、不计错）：
+
+- `tools/verify_geometry.py` 的 `MEDIA_EXCEPTIONS`：ideal-museum 的 22~27.jpg
+- `tools/verify_text.py` 的 `Y_EXCEPTIONS`：ideal-museum 的 caption 允许整体下移 789.1px
+
+### 6. 结果
+
+- 1440 宽：几何校验 0 问题、文本校验 0 问题（6 张图与 caption 记为「有意改动」）
+- 1130 宽：媒体段底 → caption 顶 = 33.7px（同原站的常量间距），空白消失
+
 ### 7. 还欠着的事（下一轮可以接着做）
 
 - 全站字号固定 + 其余安全页转流动（the-apple / beatles-book / about / ideal-museum-reader / blender）
