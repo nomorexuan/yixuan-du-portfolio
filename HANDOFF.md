@@ -507,3 +507,19 @@ mapping-the-world / it-is-but-it-shouldnt-be / spongelike-museum / designing-min
 顺带修掉一个老错：原第 4 行那张 05 的 aspect-ratio 写成了 2560/1486（06 的比例），
 图片被裁掉 3%；新行里 05 用的是正确的 2560/1439。
 data-y 参考坐标已按 1440 实测回写。
+
+## 十七、2026-12-16 追加：修掉照片重排时带进来的脏标记（本次提交）
+
+用户反馈「图片之间出现了一些 > 符号」。排查：是我上一轮改照片顺序时脚本拼错，
+两个 bug（都只影响 ideal-museum-reader.html）：
+
+1. **img 标签多拼了一个 `>`**：`<img ... decoding="async">>`。多出来的 `>` 成了文本节点，
+   以正文字号（36px）显示在图片之间。共 7 处（16 张图里我重写的那 7 张）。
+2. **data-y 属性写重**：回写 1440 参考坐标时正则替换写成了 `data-y="data-y="855.8""`。
+   布局靠 data-gap 所以没塌，但参考坐标失效。20 个块都中招。
+
+修法：`decoding="async">><` → `decoding="async">`，`data-y="data-y="X""` → `data-y="X"`。
+
+另加 `tools/verify_markup.py`：全站标记体检（正文里不能有游离的 `>`、不能有重复属性、
+img 标签只能有一个结尾 `>` 且引号成对、data-gap 不能混用、data-y 必须可解析）。
+这次两个 bug 就是它抓出来的，现在 10 页全过。
