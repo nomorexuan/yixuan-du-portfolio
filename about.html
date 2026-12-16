@@ -28,7 +28,7 @@
 <link rel="canonical" href="https://nomorexuan.github.io/yixuan-du-portfolio/about.html">
 <!-- /og -->
 </head>
-<body>
+<body class="fs-fixed">
 <aside class="nav" aria-label="Index">
   <h1 class="type">
     <a href="index.html">YIXUAN</a> DU<br><br>
@@ -62,44 +62,32 @@
   </h1>
 </aside>
 <main class="feed feed--page">
-<div class="blk" style="min-height:36.3px" data-y="0.0"><p class="t36">Yixuan Du</p></div>
-<div class="blk" style="min-height:120.6px" data-y="108.6"><p class="t36">Graduated from <i>Sichuan Fine Arts Institute</i>.</p><p class="t36">Now studying communication design at <i>Glasgow School of Art</i>.</p></div>
-<div class="blk" style="min-height:156.8px" data-y="253.7"><p class="t36">Visual/Graphic designer, sometimes illustrator. Creating zines, publications,posters and packages.</p><p class="t36">Exploring the possibilities of graphic design and</p><p class="t36">visual communication.</p></div>
-<div class="blk blk--gal" style="margin-top:0px" data-y="410.6"><div class="row__line"><img class="mv" style="width:100.0000%;height:auto;aspect-ratio:864/734;object-fit:cover;object-position:center" src="assets/about/01.jpg" alt="" loading="lazy" decoding="async"></div></div>
+<div class="blk" style="min-height:1.000em" data-y="0.0" data-gap="0.0"><p class="t36">Yixuan Du</p></div>
+<div class="blk" style="min-height:3.323em" data-y="108.6" data-gap="72.3"><p class="t36">Graduated from <i>Sichuan Fine Arts Institute</i>.</p><p class="t36">Now studying communication design at <i>Glasgow School of Art</i>.</p></div>
+<div class="blk" style="min-height:4.321em" data-y="253.7" data-gap="24.5"><p class="t36">Visual/Graphic designer, sometimes illustrator. Creating zines, publications,posters and packages.</p><p class="t36">Exploring the possibilities of graphic design and</p><p class="t36">visual communication.</p></div>
+<div class="blk blk--gal" style="margin-top:0px" data-y="410.6" data-gap="0.1"><div class="row__line"><img class="mv" style="width:100.0000%;height:auto;aspect-ratio:864/734;object-fit:cover;object-position:center" src="assets/about/01.jpg" alt="" loading="lazy" decoding="async"></div></div>
 </main>
 <script src="script.js"></script>
 <script>
-/* vertical rhythm: snap every top-level block to the y measured on the original page */
+/* vertical rhythm: constant gap between blocks (原站是自然流排，间距不随宽度变)
+   data-gap = 与上一块之间的间距（1440 实测反推），累加可还原 1440 的原始 y。 */
 (function () {
   var main = document.querySelector('.feed--page');
   if (!main) return;
   function align() {
-    var blocks = [].slice.call(main.children);
-    var bottom = 0;
-    blocks.forEach(function (el) {
-      el.style.marginTop = '0px';
-      var h = el.getBoundingClientRect().height;
-      var top = bottom;
-      var target = parseFloat(el.getAttribute('data-y'));
-      if (isNaN(target)) { bottom = top + h; return; }
-      el.style.marginTop = (target - top) + 'px';
-      bottom = target + h;
+    [].slice.call(main.children).forEach(function (el) {
+      var g = parseFloat(el.getAttribute('data-gap'));
+      el.style.marginTop = isNaN(g) ? '0px' : g + 'px';
     });
   }
-  function schedule() { align(); requestAnimationFrame(align); }
-  window.addEventListener('load', schedule);
-  window.addEventListener('resize', schedule);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
-  [].slice.call(document.images).forEach(function (im) {
-    if (im.complete) return;
-    im.addEventListener('load', schedule);
-    im.addEventListener('error', schedule);
-  });
-  setTimeout(schedule, 300);
-  setTimeout(schedule, 900);
-  setTimeout(schedule, 2000);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);
-  else schedule();
+  window.addEventListener('load', align);
+  window.addEventListener('resize', align);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
+  setTimeout(align, 300);
+  setTimeout(align, 900);
+  setTimeout(align, 2000);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', align);
+  else align();
 })();
 </script></body>
 </html>

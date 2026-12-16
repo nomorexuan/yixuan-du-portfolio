@@ -463,3 +463,30 @@ mapping-the-world / it-is-but-it-shouldnt-be / spongelike-museum / designing-min
 - 全站字号固定 + 其余安全页转流动（the-apple / beatles-book / about / ideal-museum-reader / blender）
 - 四张重叠页（mapping / itis / spongelike / minnesota）的预留高度要改成随宽度缩放，
   否则全局固定字号后它们在窄屏会压字
+
+## 十五、2026-12-16 追加：把「钉死 y」的节奏在安全页上全站改掉（本次提交）
+
+用户又报：ideal-museum-reader.html「图片之间的空隙太大了」。
+和 ② Screen Prints 那一轮同一个根因：这页还用着「每个块钉死在 1440 实测绝对 y」
+的旧节奏，图按 % 缩、行位置不动，中间就漏出空白。
+
+实测（1165 宽，相邻块间距；1440 的设计值是 13px）：
+
+- ideal-museum-reader：13 处大空隙，最大 189px
+- the-apple：13 处，最大 307px
+- beatles-book：7 处，最大 294px
+- it-is / mapping / spongelike / minnesota：同样有（但这 4 页不能直接改，见下）
+
+改法（复用第十四节的 tools/flow_rhythm.py + em_minheight.py）：
+
+- ideal-museum-reader / the-apple / beatles-book / about / practice-with-blender
+  五页转成常量间距流动，并启用 body.fs-fixed（桌面固定字号，与原站一致）。
+- 1440 宽逐像素不变（几何校验 0、文案校验 0）。
+- 1165 宽下大空隙消失：reader 13 处 → 4 处（全是 44px 的设计间距）、
+  the-apple 13 处 → 6 处（剩下的是原站本来就有的大间距）、beatles-book 7 处 → 0 处。
+
+**mapping-the-world / it-is-but-it-shouldnt-be / spongelike-museum / designing-minnesota
+这 4 页还不能改**：它们用「文字块 min-height 预留空间 + 媒体压上来」模拟 Cargo 的
+「图注压在图上」（spongelike 的文字块 min-height:729.7px，第一张图压在它里面）。
+要把媒体移进那个块里、让预留高度随宽度缩放，才能改 —— 单独一轮做。
+这 4 页目前仍保留 clamp 字号（不启用 fs-fixed），否则文字在窄屏撑大会压到媒体。
