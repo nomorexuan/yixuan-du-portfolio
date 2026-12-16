@@ -200,6 +200,13 @@ body::before{
   .desc{font-size:calc(var(--fs)*0.5);line-height:1.24}
 }
 
+/* 原站的正文字号是固定的：实测 1000 / 1130 / 1440 三个宽度下
+   computed font-size 都是 36.288px（t34 33.696px、cap 15.552px），并不随视口缩小，
+   变的只有栏宽。复刻版原本写成 clamp(32px, 2.55vw, 36.29px)，窄屏下字号会缩到 32px，
+   版式因此比原站矮一截。.fs-fixed 让页面用固定字号（移动断点仍走 8.27vw）。 */
+body.fs-fixed{--fs:36.29px}
+@media (max-width:899px){body.fs-fixed{--fs:8.27vw}}
+
 /* ---------- sub pages ---------- */
 .feed--page{padding-top:0;padding-bottom:0;letter-spacing:-.01em}
 .blk{margin:0}

@@ -407,3 +407,59 @@ Cargo **media-item 的通用行为**（普通 media-item 与 eye-roll 项数值�
 （200 / image/jpeg），但用 Playwright 的 `ctx.request.get()` 会 **403**
 （带着登录 cookie 反而触发风控）。别用带 cookie 的请求去拿 CDN 文件。
 `display_name` 从 `https://api.cargo.site/v1/media/<hash>` 拿（要登录）。
+
+## 十四、2026-12-16 追加：窄屏版式对齐原站 + ② Screen Prints 排版调整（本次提交）
+
+### 1. 用户报的问题
+
+「ideal-museum.html 这个空白太大了」—— ② Screen Prints 段下方空出一大片。
+用户要求：「把两个横版的图片换一下排版直接上下排布变成一列，竖版的还是两列」。
+
+### 2. 根因（实测得出，不是猜的）
+
+复刻版把每个顶层块的 y 钉死在 1440 实测的绝对值（`data-y`）上，
+而图片是按 % 跟着视口缩放的。窄屏下图片变矮、被钉住的文字块不动，
+两者之间就漏出空白。实测空白随视口宽度线性增长：
+1440 → 34px，1280 → 177px，1130 → 310px，1000 → 426px。
+
+原站对照实测（登录 cargo.site 后量）：
+
+- 1440 宽：② Screen Prints 标题底 3705.4 → 两列媒体 3739.1（间距 33.7）；
+  左列 22@3739 → 25@3996 → 27@4766（列内间距都是 13）
+- 1130 宽：标题底 ~3346 → 两列媒体 3379（间距仍是 33）；
+  左列 22@3379 → 25@3583 → 27@4188（列内间距仍是 13）
+
+**两个宽度下间距完全一样 → 原站是自然流排，不是钉死的。**
+
+### 3. 改动一：竖向节奏改成常量间距流动（`tools/flow_rhythm.py`）
+
+`margin_i = y_i - (y_{i-1} + h_{i-1})`（h 用 1440 实测块高），
+累加可精确还原 1440 的每个 y，所以 1440 逐像素不变，
+其它宽度下像原站一样自然流排。间距落在每个块的 `data-gap` 属性，
+页内脚本改成按 `data-gap` 设 margin-top（不再是吸到绝对 y）。
+
+**只能用在这几页**：about / beatles-book / ideal-museum-reader / ideal-museum /
+practice-with-blender / the-apple。
+
+mapping-the-world / it-is-but-it-shouldnt-be / spongelike-museum / designing-minnesota
+**不能改**：它们用「文字块 min-height 预留空间 + 媒体压上来」模拟 Cargo 的
+「图注压在图上」结构（mapping 的文字块 min-height:2924.6px，负间距 -2868px），
+改成流动会破坏这个结构。`tools/flow_rhythm.py` 会自动检测负间距并跳过这类页。
+
+### 4. 改动二：桌面字号改为固定值（对齐原站）
+
+实测原站的 computed font-size 在 1000 / 1130 / 1440 三个宽度下**都是 36.288px**
+（t34 33.696px、cap 15.552px），根本不随视口缩放，变的只有栏宽；
+段落块高只因换行增加（75→93、145→181）。
+复刻版原来写的是 `clamp(32px, 2.55vw, 36.29px)`，窄屏下缩到 32px → 版式比原站矮一截。
+`style.css` 加了 `body.fs-fixed{--fs:36.29px}`（移动断点仍走 8.27vw），
+本轮先只在 ideal-museum.html 上启用。
+
+效果：1130 宽下该段与原站的偏差从 -201px 缩到 **-17px**，整页 4560 vs 原站 4614。
+文本块的 min-height 同时从 px 改成 em（`tools/em_minheight.py`），让它随字号缩放。
+
+### 7. 还欠着的事（下一轮可以接着做）
+
+- 全站字号固定 + 其余安全页转流动（the-apple / beatles-book / about / ideal-museum-reader / blender）
+- 四张重叠页（mapping / itis / spongelike / minnesota）的预留高度要改成随宽度缩放，
+  否则全局固定字号后它们在窄屏会压字
