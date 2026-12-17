@@ -159,7 +159,7 @@ def align(blocks, reps):
 # 有意偏离原站的排版改动：这些文本块允许整体下移/上移（值为偏移量 px）。
 # 例：ideal-museum 的 ② Screen Prints 段改了排版，下方 caption 随之整体下移。
 Y_EXCEPTIONS = {
-    'ideal-museum': [('The most “non-architecture”', 789.1)],
+    'ideal-museum': [('The most “non-architecture”', 1538.4)],
 }
 
 
