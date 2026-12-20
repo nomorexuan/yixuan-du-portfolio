@@ -272,11 +272,9 @@ body.fs-fixed{--fs:36.29px}
 .feed--page .blk:not(.blk--gal){position:relative;z-index:3}
 
 
-
 /* ---------- about 页：左侧正文 + 右侧 CV 侧边栏 ----------
-   版式参照 Cargo「~Graphic」模板的右栏：每个栏目 = 一条细横线 + 左标签列 + 右内容列，
-   字号取模板实测的 11.664px。视口窄于 1180 时侧边栏整体落到正文下方，
-   正文栏保持原宽度（和原站一致）。 */
+   版式参照 Cargo「~Graphic」模板的右栏：每个栏目 = 一条细横线 + 左标签列 + 右内容列。
+   字体/字号/行高/字距/字重全部对齐全站体系（--sans / .cap 的字号 / 1.38 行高 / -0.01em 字距 / 400）。 */
 .about-wrap{
   margin-left:var(--nav-w);
   width:calc(100vw - var(--nav-w));
@@ -292,16 +290,21 @@ body.fs-fixed{--fs:36.29px}
   padding-bottom:80px;
 }
 .cv{
-  flex:0 0 clamp(260px, 34%, 330px);
+  flex:0 0 clamp(300px, 38%, 380px);
   position:sticky;
   top:0;
   max-height:100vh;
   overflow-y:auto;
   padding:22px 0 40px;
-  font-size:11.664px;
-  line-height:1.3;
+  /* 同一套字体。中文按 MiSans → 苹方 → 雅黑 → Noto 依次回退：
+     简历内容是中文，不写清楚会落到随机系统字体，跟英文对不上。 */
+  font-family:"MiSans Latin","MiSans","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  /* 字号对齐全站最小字号 .cap（36.29 × 0.441 = 16px），行高、字距也跟着全站 */
+  font-size:calc(var(--fs)*0.441);
+  line-height:1.38;
   font-weight:400;
-  letter-spacing:0;
+  letter-spacing:-.01em;
+  color:var(--ink);
 }
 .cv::-webkit-scrollbar{width:0;height:0}
 .cv__sec{
@@ -313,12 +316,13 @@ body.fs-fixed{--fs:36.29px}
   border-top:1px solid rgba(0,0,0,.22);
 }
 .cv__sec:first-child{margin-top:0}
-.cv__label{margin:0;font-size:inherit;font-weight:400;line-height:1.3}
+.cv__label{margin:0;font-size:inherit;font-weight:400;line-height:1.38}
 .cv__body p{margin:0 0 9px}
 .cv__body p:last-child{margin-bottom:0}
 .cv__k{display:block}
-.cv__meta{display:block;color:rgba(0,0,0,.5)}
-.cv__body--empty{min-height:1.3em}
+/* 次级信息只靠字号区分，不靠颜色变浅 —— 颜色一浅看着就像另一个字重 */
+.cv__meta{display:block;font-size:.93em}
+.cv__body--empty{min-height:1.38em}
 .cv__links a{
   text-decoration:underline;
   text-underline-offset:.12em;
@@ -337,7 +341,6 @@ body.fs-fixed{--fs:36.29px}
     max-height:none;
     overflow:visible;
     padding:0 0 48px;
-    font-size:calc(var(--fs)*0.3214);
   }
 }
 

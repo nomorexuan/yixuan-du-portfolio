@@ -161,7 +161,7 @@ def align(blocks, reps):
 Y_EXCEPTIONS = {
     'ideal-museum': [('The most “non-architecture”', 1538.4)],
     # about 页正文栏收窄后，第二段多折一行，后面整块下移 24.6px
-    'about': [('Visual/Graphic designer', 24.6)],
+    'about': [('Visual/Graphic designer', 60.9)],
 }
 
 
