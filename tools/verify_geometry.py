@@ -11,6 +11,8 @@ BASE = sys.argv[2] if len(sys.argv)>2 else None   # 可选：直接校验线上�
 # 例：ideal-museum 的 ② Screen Prints 段，两张横版图（27/26）按要求改成上下排成一列。
 MEDIA_EXCEPTIONS = {
     'ideal-museum': {'22.jpg', '23.jpg', '24.jpg', '25.jpg', '26.jpg', '27.jpg'},
+    # about 页加了右侧 CV 侧边栏，正文栏从 864 收窄到 538，照片随之缩小
+    'about': {'01.jpg'},
 }
 
 MEASURE = """() => {

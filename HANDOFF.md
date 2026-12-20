@@ -574,3 +574,41 @@ img 标签只能有一个结尾 `>` 且引号成对、data-gap 不能混用、da
 `.mv` 媒体有入场显现动画（没进过视口的图 opacity=0）。只滚到局部就截，拍出来是空白。
 上一轮我发的那两张图就是这么废的，还害我一度误判成「动画中途状态」。
 正确做法：整页滚一遍（步长 700px，每步 150ms）→ 等 1.8s → 滚回顶部 → 等 1.2s → 再截。
+
+## 十九、2026-12-20 追加：about 页加右侧 CV 侧边栏（本次提交）
+
+用户要求：参考 https://8886592.cargo.site/（Cargo「~Graphic F947」模板）的右侧栏，
+在 about 页做一个侧边栏，把简历的工作经历 / 获奖经历写上去，两边能一起滑动。
+
+版式按参考站实测抄：右栏宽 480/1440、正文 11.664px、标签列 227 : 内容列 240、
+栏目之间一条 1px 细横线。
+
+实现：
+
+- about.html 包一层 `.about-wrap`（flex），左边原 `<main class="feed feed--page">`，
+  右边新加 `<aside class="cv">`；`.cv` 里每栏 = `.cv__sec`（grid: 88px 标签 + 1fr 内容），
+  顶部一条 1px rgba(0,0,0,.22) 横线。
+- 侧边栏 `position:sticky; top:0; max-height:100vh; overflow-y:auto` → 吸顶跟随，
+  内容超高时侧边栏内部可滚。
+- 宽度 `clamp(260px, 34%, 330px)`：1440 下实测 294px。
+- **窄于 1180px 时侧边栏整体落到正文下方**（`.about-wrap` 变 block），
+  正文栏保持原站宽度（1130 下仍是 678px），不让正文被挤成窄条。
+- 栏目：Education / Employment / Awards / Contact。
+  Education 的学校名与「Graduated / Currently studying」照 about 页原有文案抄，
+  没编年份和学位；Employment / Awards 先留空位，等简历内容。
+
+有意偏离原站，已记账：
+
+- tools/verify_geometry.py 的 MEDIA_EXCEPTIONS：about 的 01.jpg
+  （正文栏 864 → 538，照片 864x734 → 538x457，y 411 → 532）
+- tools/verify_text.py 的 Y_EXCEPTIONS：about 的 'Visual/Graphic designer' 偏移 24.6px
+  （第二段多折一行，后面整块下移）
+
+校验：1440 宽几何 0 问题 / 文案 0 问题 / 标记 0 问题。
+
+### 坑：本地 portfolio 副本里有一批没推的手机端重排
+
+`/workspace/work/portfolio` 下有 `mobile.js` / `mobile-spec.js`（Dec 18 18:05 建的，
+另一个会话做的）和 style.css 里对应的 @media 规则，**从没提交、没推、没被人看过**。
+本次提交只从 upstream 原版重做侧边栏改动，**没有把这批东西带进去**。
+要推手机端那套得单独评审 + 单独一个 commit。

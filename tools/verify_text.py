@@ -160,6 +160,8 @@ def align(blocks, reps):
 # 例：ideal-museum 的 ② Screen Prints 段改了排版，下方 caption 随之整体下移。
 Y_EXCEPTIONS = {
     'ideal-museum': [('The most “non-architecture”', 1538.4)],
+    # about 页正文栏收窄后，第二段多折一行，后面整块下移 24.6px
+    'about': [('Visual/Graphic designer', 24.6)],
 }
 
 
