@@ -1,0 +1,7 @@
+# Cloudflare Pages 发布时排除开发用文件（gitignore 语法）
+tools/
+preview/
+HANDOFF.md
+README.md
+backup.sh
+build_pages.py
