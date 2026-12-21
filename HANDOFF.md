@@ -679,3 +679,39 @@ img 标签只能有一个结尾 `>` 且引号成对、data-gap 不能混用、da
 所以这些文件目前仍会被发布 —— 与 GitHub Pages 现在的行为一致。
 想让发布内容更干净，只能改用「构建命令 + 输出目录 public/」把站点文件挑出来，
 但那会引入构建步骤，暂时没做。
+
+## 二十二、2026-12-21 追加：手机端按原站实测重排 + 主域名切到 yixuandu.com
+
+### 手机端（本次提交）
+
+新增 `mobile.js` + `mobile-spec.js`，`style.css` 里换成新的手机端规则块。
+
+- **只在 `max-width:899px` 生效**：JS 只往元素上写 CSS 自定义属性（`--mg/--mw/--mh/--mx/--my/--mar/--mml/--mmt/--mbar/--cmmt/--cmml`）
+  和一个 class（`is-mabs`），**从不改行内样式**；真正的 width/height/margin/aspect-ratio/position
+  全部由 `style.css` 里 `@media (max-width:899px)` 的规则消费。视口回到桌面宽度时桌面零影响。
+- **规格来自原站 390 宽实测**（登录 cargo 原站后逐块量出来的盒位置/尺寸/比例），不是拍脑袋定的。
+- **纵向用「锚点」还原**：规格里每个块带 `a/t`（块顶对齐原站某个 y）或 `a/b`（块底对齐原站某个块底，
+  用于原站 media-item 里包着的图注）。运行时按顺序排：目标位置放得下就精确对齐，放不下（复刻版文字比原站高）
+  就顺延；顺延只影响这一块，后面的块仍各自对齐原站，所以偏差不会一路累积。
+- **桌面保真校验保持 0 问题**（`python3 tools/verify_geometry.py <port>` / `tools/verify_text.py <port>`）。
+- 已知差异：MiSans 比原站 Diatype 宽，同样字号下文字多折 1–2 行，
+  it-is-but-it-shouldnt-be / designing-minnesota / beatles-book 三页首图比原站低 25~72px，后续图片仍对齐原站。
+  ideal-museum 的 ② Screen Prints 按桌面端已批准的 D 方案，手机端不套原站盒。
+
+### 主域名
+
+- 正式地址 **https://yixuandu.com**（域名在 Cloudflare Registrar）。
+- 托管仍是 Cloudflare Pages 项目 `yixuan-du-portfolio`，push 到 GitHub main 自动构建。
+- **踩坑：通过 Pages API 加自定义域名不会自动建 DNS 记录**
+  （`POST /accounts/{id}/pages/projects/{name}/domains` 加完状态卡在 `pending`，
+  `verification_data.error_message` = "CNAME record not set"）。官方文档写明只有控制台添加、
+  且 zone 在 Cloudflare 时才自动建。要手动补一条：`CNAME @ → yixuan-du-portfolio.pages.dev`（已代理）。
+- **www 域名**：`www.yixuandu.com` 作为第二个自定义域名挂上，同样手动补 CNAME；
+  仓库根目录 `_redirects` 把 www 301 到主域名，避免同一份内容出现两个地址。
+- canonical / og:url / og:image:secure_url / sitemap.xml / robots.txt 现在指向 `https://yixuandu.com`。
+
+### 文案
+
+- 标题由原站的 `Profilio Yixuan Du` 改成 `Portfolio Yixuan Du`（11 个页面的 title / og / twitter 共 44 处）。
+  这是**唯一一处主动偏离原站文案**的地方，经用户 2026-12-21 确认；其余文案仍逐字保留原站，
+  包括 `boocopies` 这类原站自己的拼写错误。
