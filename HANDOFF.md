@@ -637,3 +637,45 @@ img 标签只能有一个结尾 `>` 且引号成对、data-gap 不能混用、da
   偏移 24.6 → 60.9px（正文栏收窄后第二段多折一行）
 
 校验：1440 宽几何 0 问题 / 文案 0 问题 / 标记 0 问题。
+
+## 二十一、2026-12-21 追加：正式部署到 Cloudflare Pages + 接上 GitHub 自动部署
+
+用户要把作品集发到 Cloudflare Pages。
+
+### 部署产物
+
+- 项目 `yixuan-du-portfolio` → **https://yixuan-du-portfolio.pages.dev**
+- 账号 Dyx200146@gmail.com's Account（Account ID 640343f84c9926f3c5b0bd7cd204c161）
+- Cloudflare Pages 会把 `.html` **308 跳到无扩展名**（about.html → /about），
+  比对线上内容要带 `curl -L`，分享链接直接用无扩展名那种。
+- 部署产物目录 `/workspace/work/cf-deploy`（只放站点文件）。
+  wrangler 装在 **/workspace/work/wrangler**（npm i wrangler --prefix），
+  因为全局 npm 目录会被沙箱重置掉，命令要用绝对路径
+  `/workspace/work/wrangler/node_modules/.bin/wrangler`。
+
+### 接 GitHub 自动部署（关键坑）
+
+1. `wrangler pages deploy` 建出来的是 **Direct Upload 型**项目：**没有 source、没法接 Git**。
+   API 会直接回：`You cannot update the 'source' object in a Direct Uploads project.`
+2. 正确做法是删掉 Direct Upload 型项目，用同名 + `source.type=github` 重建 ——
+   `POST /accounts/{id}/pages/projects` 带 source.github 配置即可（前提是 Cloudflare 的
+   GitHub App 已经装到那个仓库上；用户用 GitHub 登录 Cloudflare 时就带上了）。
+   同名重建后 **pages.dev 子域名立刻就回来了**，不用等。
+3. 建完不会自动构建，要手动触发一次：
+   `POST /accounts/{id}/pages/projects/{name}/deployments` 带
+   `deployment_trigger.type=github` + commit_hash。
+4. 之后 **push 到 main 会自动触发构建**（部署历史里 trigger 显示 `github:push`）——已实测。
+
+### 主域名切换
+
+页面里的 canonical / og:url / og:image:secure_url / sitemap.xml / robots.txt
+原来写死 `https://nomorexuan.github.io/yixuan-du-portfolio`，66 处全部换成
+`https://yixuan-du-portfolio.pages.dev`。GitHub Pages 那份仍然可访问（内容一样）。
+
+### .assetsignore 的坑
+
+仓库根目录加了 `.assetsignore`（排除 tools/ preview/ HANDOFF.md README.md 等）。
+**实测：Cloudflare 的 Git 构建不吃 .assetsignore**（只有 Direct Upload 认），
+所以这些文件目前仍会被发布 —— 与 GitHub Pages 现在的行为一致。
+想让发布内容更干净，只能改用「构建命令 + 输出目录 public/」把站点文件挑出来，
+但那会引入构建步骤，暂时没做。
