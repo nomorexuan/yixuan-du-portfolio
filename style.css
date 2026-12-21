@@ -230,12 +230,46 @@ body.fs-fixed{--fs:36.29px}
 .slideshow--stacked .slideshow__track>*{position:absolute;top:0;left:0;width:100%;transition:opacity .35s ease}
 .slideshow--stacked .slideshow__track>*:first-child{position:relative}
 
-/* ---- 窄屏：图行恢复换行，避免横向溢出 ---- */
+/* ---------- 手机端（≤899px）：整页按原站手机端实测重排 ----------
+   桌面端完全不受影响：以下规则只在 max-width:899px 生效。
+   尺寸来自 mobile.js 写在元素上的自定义属性（规格 = 原站 390 宽实测）：
+   --mg 块上方间距；--mw/--mar/--mml/--mmt 图片宽、比例、左/上间距；
+   abs 块：--mbar 块宽高比，--mx/--my/--mw/--mh 图片在块内的盒。 */
 @media (max-width:899px){
-  .row__line{flex-wrap:wrap}
-  .mcol{flex-wrap:wrap}
-  .mcol__col{flex:1 1 100%!important;width:100%!important;margin-left:0!important}
-  .row__line>*:first-child{margin-left:0!important}
+  /* 原站手机端没有横向滚动。绝对定位的图片按 390 宽的百分比摆，边缘会溢出零点几像素 */
+  body{overflow-x:hidden}
+
+  /* 桌面端的「预留高度 + 负间距」在手机端作废，块按原站手机端间距顺序流排 */
+  .feed--page > .blk{min-height:0!important;margin-top:var(--mg,0px)!important}
+
+  /* 字号对齐原站手机端（390 宽实测：h2 27.9px、图注 12.89px / 行高 1.2） */
+  .t34{font-size:calc(var(--fs)*0.8656)}
+  .cap{font-size:calc(var(--fs)*0.4);line-height:1.2}
+
+  /* 图片 / 视频：宽、比例、间距都由规格给 */
+  .feed--page img,.feed--page video{
+    width:var(--mw,100%)!important;
+    height:auto!important;
+    aspect-ratio:var(--mar,auto)!important;
+    margin-left:var(--mml,0)!important;
+    margin-top:var(--mmt,0)!important;
+    object-fit:cover;
+  }
+
+  /* abs 块：块按原站实测定高，图片在块内绝对定位（行 / 栏 / 网格分组都照原站） */
+  .feed--page > .blk.is-mabs{position:relative;display:block;aspect-ratio:var(--mbar)}
+  .feed--page > .blk.is-mabs > *{display:contents}
+  .feed--page > .blk.is-mabs img,.feed--page > .blk.is-mabs video{
+    position:absolute;display:block;margin:0!important;
+    left:var(--mx,0)!important;top:var(--my,0)!important;
+    width:var(--mw,100%)!important;height:var(--mh,auto)!important;
+    aspect-ratio:auto!important;
+  }
+
+  /* 行 / 栏容器：手机端保持原站的行结构，不再换行、不再拉满 */
+  .row__line{flex-wrap:nowrap}
+  .mcol{flex-wrap:nowrap;margin-top:var(--cmmt,0)!important}
+  .mcol__col{margin-left:var(--cmml,0)!important}
 }
 
 /* ---------- 原站 media-item 的通用行为：入场显现 + eye-roll 指针跟随 ----------

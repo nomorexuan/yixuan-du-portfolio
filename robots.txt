@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yixuan-du-portfolio.pages.dev/sitemap.xml
+Sitemap: https://yixuandu.com/sitemap.xml
