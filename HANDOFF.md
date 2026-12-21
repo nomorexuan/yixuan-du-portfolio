@@ -706,8 +706,11 @@ img 标签只能有一个结尾 `>` 且引号成对、data-gap 不能混用、da
   （`POST /accounts/{id}/pages/projects/{name}/domains` 加完状态卡在 `pending`，
   `verification_data.error_message` = "CNAME record not set"）。官方文档写明只有控制台添加、
   且 zone 在 Cloudflare 时才自动建。要手动补一条：`CNAME @ → yixuan-du-portfolio.pages.dev`（已代理）。
-- **www 域名**：`www.yixuandu.com` 作为第二个自定义域名挂上，同样手动补 CNAME；
-  仓库根目录 `_redirects` 把 www 301 到主域名，避免同一份内容出现两个地址。
+- **www 域名**：`www.yixuandu.com` 作为第二个自定义域名挂上，同样手动补 CNAME，现在能正常访问同一份内容。
+  注意 **Pages 的 `_redirects` 不支持跨主机名跳转**（官方明确：source 只能是路径，不能是主机名或绝对 URL），
+  所以没用它做 www→主域名。想强制 301 要用 Cloudflare 的「单条重定向规则」
+  （控制台 Rules → Redirect Rules：源 `https://www.yixuandu.com/*`，目标 `https://yixuandu.com/${1}`，状态 301）。
+  暂时不做也能用：www 与主域名内容一致，且各页 canonical 都指向 `https://yixuandu.com`，不会被当成重复内容。
 - canonical / og:url / og:image:secure_url / sitemap.xml / robots.txt 现在指向 `https://yixuandu.com`。
 
 ### 文案

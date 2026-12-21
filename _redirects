@@ -1,2 +1,0 @@
-# www 统一跳到主域名，避免同一份内容出现两个地址
-https://www.yixuandu.com/* https://yixuandu.com/:splat 301
