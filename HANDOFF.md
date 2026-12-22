@@ -718,3 +718,43 @@ img 标签只能有一个结尾 `>` 且引号成对、data-gap 不能混用、da
 - 标题由原站的 `Profilio Yixuan Du` 改成 `Portfolio Yixuan Du`（11 个页面的 title / og / twitter 共 44 处）。
   这是**唯一一处主动偏离原站文案**的地方，经用户 2026-12-21 确认；其余文案仍逐字保留原站，
   包括 `boocopies` 这类原站自己的拼写错误。
+
+## 二十三、2026-12-22 追加：字体子集化并内联，修掉首屏「先粗后细」
+
+### 现象
+
+每次打开页面，文字先用替代字体（Helvetica/Arial）渲染一遍——明显比 MiSans 更粗、也更宽，
+字体加载完才换成 MiSans Latin（变细、字形也变），看着像「闪了一下」。
+
+### 原因
+
+- `@font-face` 只声明了 `assets/fonts/misans-latin-regular.woff2`（61KB），页面没有 preload 字体。
+  浏览器要等 `style.css` 解析完才知道要加载字体，这段时间就用系统字体渲染。
+- Cloudflare Pages 给静态资源的缓存是 `max-age=14400, must-revalidate`，
+  每次打开都要重新验证，所以「闪」是每次都出现，不只是第一次。
+
+### 做法
+
+1. 用 fontTools 把字体裁成站点实际用到的 369 个字符（**61KB → 14.5KB**）：
+
+   ```bash
+   python3 -m fontTools.subset assets/fonts/misans-latin-regular.woff2 \
+     --text-file=_charset.txt --output-file=_misans-subset.woff2 \
+     --flavor=woff2 --layout-features='*' --name-IDs='*' \
+     --notdef-glyph --notdef-outline --recommended-glyphs
+   ```
+
+   `_charset.txt` = 全部页面/脚本里出现过的字符 + 全部可打印 ASCII（兜底）。
+   **以后给站点加新文字时，如果出现子集里没有的字符，记得重新生成子集。**
+
+2. 把子集 **base64 内联进 `style.css` 的 `@font-face`**：字体和样式表同时到达，
+   首屏就用正确字体，不再有替代字体那一下（也就不用 preload 了，preload 标签已撤掉）。
+
+3. 原始字体文件保留在 `assets/fonts/misans-latin-regular.woff2`（子集的来源，不要删）。
+
+### 验证
+
+- 替换前后逐个文字块量渲染尺寸（宽/高）：**94 个块 0 差异**，排版没变。
+- 限速（300ms 延迟 / 400kbps）下对比首屏截图与最终截图：**像素差 0**（修前有 14.7% 的像素在闪）。
+- 桌面几何/文本保真校验仍是 **0 问题**。
+- 副作用：`style.css` 12.7KB → 32.8KB，但首访总字节从 13+61=74KB 降到 33KB，还少一次请求。
