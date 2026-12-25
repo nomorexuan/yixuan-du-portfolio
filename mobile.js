@@ -70,6 +70,21 @@
   }
 
   /* 纵向：按锚点顺序排块。offsetTop 不受入场动画的 translate 影响，量出来是稳定值。 */
+
+  /* 插入位移：在页面中间插入新内容后，后面的块整体下移。
+     规格里写 {from: 块序号, dy: px}，表示从第 from 块起，
+     「对齐原站」用的锚点 y 统一 +dy —— 这样下方内容保持原站的间距节奏，
+     而不是退化成「上一块底 + 最小间距」。桌面端同一件事记在
+     tools/verify_geometry.py 的 CONTENT_OFFSETS 里。 */
+  function shiftFor(s, i) {
+    var dy = 0;
+    var sh = (s && s.shift) || [];
+    for (var k = 0; k < sh.length; k++) {
+      if (i >= sh[k].from) dy += sh[k].dy;
+    }
+    return dy;
+  }
+
   function layoutBlocks(blocks, s) {
     var n = blocks.length;
     if (!n) return;
@@ -89,8 +104,9 @@
         var b = s.blocks[j] || {};
         var want = prevBottom + mg[j];
         var target = null;
-        if (b.a === 'top' && b.t != null) target = top0 + b.t;
-        else if (b.a === 'bottom' && b.b != null) target = top0 + b.b - blocks[j].offsetHeight;
+        var dy = shiftFor(s, j);
+        if (b.a === 'top' && b.t != null) target = top0 + b.t + dy;
+        else if (b.a === 'bottom' && b.b != null) target = top0 + b.b + dy - blocks[j].offsetHeight;
         if (target !== null) {
           // 目标位置放得下就精确对齐；放不下（复刻版文字比原站高）就顺延。
           // 文字块后面紧跟图片块时至少留 4px，别让文字贴图；图片连排时按原站保持贴合。

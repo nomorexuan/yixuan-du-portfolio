@@ -164,6 +164,22 @@ Y_EXCEPTIONS = {
     'about': [('Visual/Graphic designer', 60.9)],
 }
 
+# 有意插入媒体 -> 下方内容整体下移。
+# (阈值 y, 偏移量)：原站块 y >= 阈值 的，复刻版期望 y += 偏移量。
+# ideal-museum：两段正文之间插入 486px 高的视频块、前后各留 21.8px 常量间距，
+#              原两段正文之间 18.8px 的行盒重叠被撑开 -> 下方内容统一 +548.4px
+CONTENT_OFFSETS = {
+    'ideal-museum': [(1740.3, 548.4)],
+}
+
+# 允许存在的额外复刻文本块：原站把两段正文合并在同一个测量元素（span.caption）里，
+# 复刻版拆成两块；后一段在原站实测里没有独立元素，无法参与 DP 对齐，单独按期望 y 校验。
+# 值 = (文本前缀, 期望 y)。
+# ideal-museum 第二段：期望 y = 视频块底(1670.5 + 486.0) + 常量间距 21.8 = 2178.3
+EXTRA_BLOCKS = {
+    'ideal-museum': [('I hope to explore the cultural display', 2178.3)],
+}
+
 
 def main():
     els_by_url = load_els()
@@ -199,14 +215,31 @@ def main():
             }""")
             reps = [{'txt': r['txt'], 'y': r['y'], 'h': r['h'],
                      'words': Counter(words(r['txt']))} for r in rep if words(r['txt'])]
+            # 拆出「允许的额外块」：原站实测里没有独立元素，不参与 DP 对齐
+            extra_reps = []
+            align_reps = []
+            for r in reps:
+                hit = None
+                for pref, ey in EXTRA_BLOCKS.get(slug, []):
+                    if (r['txt'] or '').lstrip().startswith(pref):
+                        hit = ey
+                        break
+                if hit is None:
+                    align_reps.append(r)
+                else:
+                    extra_reps.append((r, hit))
             issues = []
-            pairs = align(blocks, reps)
+            excused = 0
+            pairs = align(blocks, align_reps)
             if pairs is None:
-                issues.append(('无法对齐', '原站块 %d / 复刻块 %d' % (len(blocks), len(reps)), 0, 0))
+                issues.append(('无法对齐', '原站块 %d / 复刻块 %d' % (len(blocks), len(align_reps)), 0, 0))
             else:
-                excused = 0
-                for (k, j, seg), r in zip(pairs, reps):
+                for (k, j, seg), r in zip(pairs, align_reps):
                     exp = seg['y']
+                    # 有意插入媒体后，下方内容整体下移
+                    for thr, delta in CONTENT_OFFSETS.get(slug, []):
+                        if seg['y'] >= thr:
+                            exp += delta
                     for pref, delta in Y_EXCEPTIONS.get(slug, []):
                         if (r['txt'] or '').lstrip().startswith(pref):
                             exp += delta
@@ -215,7 +248,13 @@ def main():
                     dy = abs(exp - r['y'])
                     if dy > TOL:
                         issues.append(('dy=%.1f' % dy, r['txt'][:44], r['y'], exp))
-            print('== %-28s 文本块 %d  原站块 %d  不符 %d  有意改动 %d' % (slug, len(reps), len(blocks), len(issues), excused))
+                # 额外块：按期望 y 单独校验
+                for r, ey in extra_reps:
+                    dy = abs(ey - r['y'])
+                    if dy > TOL:
+                        issues.append(('额外块 dy=%.1f' % dy, r['txt'][:44], r['y'], ey))
+            print('== %-28s 文本块 %d  原站块 %d  不符 %d  有意改动 %d  额外块 %d' % (
+                slug, len(align_reps), len(blocks), len(issues), excused, len(extra_reps)))
             for it in issues[:6]:
                 print('     !', it)
             bad += len(issues)

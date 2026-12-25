@@ -15,6 +15,23 @@ MEDIA_EXCEPTIONS = {
     'about': {'01.jpg'},
 }
 
+# 有意插入媒体 -> 下方内容整体下移。
+# (阈值 y, 偏移量)：原站 y >= 阈值 的媒体，复刻版期望 y += 偏移量。
+# ideal-museum：两段正文之间插入 486px 高的视频块、前后各留 21.8px 常量间距，
+#              原两段正文之间 18.8px 的行盒重叠被撑开 -> 下方内容统一 +548.4px
+#              （= 视频占位 486+21.8x2 = 529.6，再加撑开的 18.8）
+CONTENT_OFFSETS = {
+    'ideal-museum': [(1740.3, 548.4)],
+}
+
+# 原站没有、复刻版新增的媒体：值 = 期望的 (x, y, w, h)。
+# 与 MEDIA_EXCEPTIONS 不同：这里不是放行，而是真的按期望几何校验。
+EXTRA_MEDIA = {
+    'ideal-museum': {
+        'assets/ideal/poster-fold.mp4': (576.0, 1670.5, 864.0, 486.0),
+    },
+}
+
 MEASURE = """() => {
   // 入场显现 / eye-roll 旋转都是 transform，会挪动 getBoundingClientRect；
   // 原站量的是「静止状态」的 media-item 盒，这里先把动画归零再量。
@@ -74,6 +91,8 @@ def main():
                 rmap.setdefault(r['src'],[]).append(r)
             bad=[]; checked=0; excused=0
             allowed = MEDIA_EXCEPTIONS.get(slug, set())
+            offsets = CONTENT_OFFSETS.get(slug, [])
+            extra_spec = EXTRA_MEDIA.get(slug, {})
             for f, tl in tmap.items():
                 rl = rmap.get(f)
                 if not rl:
@@ -82,17 +101,35 @@ def main():
                 for i,t in enumerate(rl):
                     if i>=len(tl): break
                     g=tl[i]; checked+=1
-                    dv=[abs(t['x']-g['x']),abs(t['y']-g['y']),abs(t['w']-g['w']),abs(t['h']-g['h'])]
+                    # 有意插入媒体后，下方内容整体下移：原站 y 达到阈值的，期望 y + 偏移量
+                    ey=g['y']
+                    for thr, delta in offsets:
+                        if ey>=thr: ey+=delta
+                    dv=[abs(t['x']-g['x']),abs(t['y']-ey),abs(t['w']-g['w']),abs(t['h']-g['h'])]
                     if max(dv)>TOL:
                         if f in allowed or f.split('/')[-1] in allowed:
                             excused += 1
                             print('     ~ 有意改动', f, 'dx=%.1f dy=%.1f dw=%.1f dh=%.1f'%(dv[0],dv[1],dv[2],dv[3]))
                             continue
                         bad.append((f,'dx=%.1f dy=%.1f dw=%.1f dh=%.1f'%(dv[0],dv[1],dv[2],dv[3]),
-                                   '目标 %.0fx%.0f@%.0f,%.0f 实测 %.0fx%.0f@%.0f,%.0f'%(g['w'],g['h'],g['x'],g['y'],t['w'],t['h'],t['x'],t['y'])))
+                                   '目标 %.0fx%.0f@%.0f,%.0f 实测 %.0fx%.0f@%.0f,%.0f'%(g['w'],g['h'],g['x'],ey,t['w'],t['h'],t['x'],t['y'])))
+            # 原站没有、复刻版新增的媒体：按期望几何校验，不算「多余」
             extra=[f for f in rmap if f not in tmap]
-            print('== %-28s 原站块=%d 目标媒体=%d 复刻媒体=%d  校验 %d  不符 %d  多余 %d  有意改动 %d  页高 %d/%d' % (
-                slug, len(sp['blocks']), len(tgt), len(rep), checked, len(bad), len(extra), excused, d['scrollH'], sp['scrollH']))
+            added=[]
+            for f in list(extra):
+                if f not in extra_spec: continue
+                ex,ey,ew,eh = extra_spec[f]
+                m = rmap[f][0]
+                checked+=1
+                dv=[abs(m['x']-ex),abs(m['y']-ey),abs(m['w']-ew),abs(m['h']-eh)]
+                if max(dv)>TOL:
+                    bad.append((f,'新增媒体几何不符 dx=%.1f dy=%.1f dw=%.1f dh=%.1f'%(dv[0],dv[1],dv[2],dv[3]),
+                               '期望 %.0fx%.0f@%.0f,%.0f 实测 %.0fx%.0f@%.0f,%.0f'%(ew,eh,ex,ey,m['w'],m['h'],m['x'],m['y'])))
+                else:
+                    added.append(f)
+                extra.remove(f)
+            print('== %-28s 原站块=%d 目标媒体=%d 复刻媒体=%d  校验 %d  不符 %d  多余 %d  有意改动 %d  新增 %d  页高 %d/%d' % (
+                slug, len(sp['blocks']), len(tgt), len(rep), checked, len(bad), len(extra), excused, len(added), d['scrollH'], sp['scrollH']))
             for x in bad[:6]: print('     !', x[0][-26:], x[1], '|', x[2] if len(x)>2 else '')
             for f in extra[:6]: print('     + 多余', f)
             total_bad += len(bad)+len(extra)
